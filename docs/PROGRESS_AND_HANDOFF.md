@@ -3,7 +3,7 @@
 **Date:** 2026-12-11  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
-**Current work:** shared pose UART encoder/sequence diagnostics and Quest 3 Touch Plus source-profile comparison.
+**Current work:** pose UART transport, Touch Plus static-RE parsing/reassembly, and connected-link evidence audit.
 
 ## Repository baseline
 
@@ -45,22 +45,23 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
 - Added `NotificationReassembler`: one fixed-buffer instance per controller slot; same-ID, sequential 3-bit fragment checks; 63-byte aggregate limit; unfragmented support; fail-closed clearing on broken, interrupted, oversized or exhausted chains. Completed records are borrowed from the reassembler buffer and must be consumed before its next mutation.
+- Added an integration test that parses synthetic on-wire chunk headers with `NotificationChunkIter` and reassembles across separate controller uplink packets. A `Pending` reassembly event means stop iterating the current packet and resume on the next uplink from that slot.
+- Added [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) for beacon fields, unresolved LENGTH accounting, TL framing, accept semantics, DM pairing sequence and connected-link CCM nonce regimes.
 
 ## Verification
 
-Latest verified branch head: `ae4196e0779a5aed43b5c8be8c8ea1340d4e7220`. The Touch Plus reassembly implementation is in `faae9a9ffd8b608e6bd3358844bf36f8c62deb7a`; the later head adds the connected-link audit and documentation only.
+Latest verified implementation commit: `d67e367d499e1caca2c9d47930025d3af4d0c8a2`.
 
-GitHub Actions push run [`48916727111` (CI #63)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48916727111) and PR run [`48916731386` (CI #64)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48916731386) both passed:
+GitHub Actions push run [`48917024314` (CI #69)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917024314) and PR run [`48917029063` (CI #70)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917029063) both passed every step:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
-- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 17 Touch Plus RE tests = 58 passed
+- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 passed
 - `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`
 - `cargo check -p quest-app-link --target thumbv7em-none-eabihf`
 - `cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf`
 
-These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. The Touch Plus test fixtures remain synthetic; the live beacon-length and first steady-counter/MIC gates remain open.
-
+The Touch Plus header/reassembly integration case uses synthetic data derived from the pinned static-RE notes. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
 ## Next reproducible steps
 
 1. Review PR #2; it contains the pose encoder/sequence implementation, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
