@@ -539,6 +539,7 @@ pub enum ClientError {
     Beacon(BeaconError),
     InvalidInitialChannelMap(ChannelMapError),
     InvalidObservedChannel,
+    ObservedChannelMismatch { expected: u8, observed: u8 },
     AddressTimestampUnderflow,
     NoTrackingAnchor,
     MissCounterOverflow,
@@ -664,9 +665,18 @@ impl AppClient {
 
         let old_map = self.channel_map;
         let channel_for_received_beacon = match old_map {
-            Some(map) => map
-                .map_raw(beacon.raw_hop_index)
-                .map_err(|error| ClientError::InvalidInitialChannelMap(error))?,
+            Some(map) => {
+                let expected = map
+                    .map_raw(beacon.raw_hop_index)
+                    .map_err(ClientError::InvalidInitialChannelMap)?;
+                if observed_rx_channel != expected {
+                    return Err(ClientError::ObservedChannelMismatch {
+                        expected,
+                        observed: observed_rx_channel,
+                    });
+                }
+                expected
+            }
             None => observed_rx_channel,
         };
 
@@ -686,7 +696,13 @@ impl AppClient {
             .clock
             .observe_radio_address(radio_address_event_local_us, beacon.system_time_us);
 
-        let attached_now = beacon.accept_for(&self.device_id);
+        // Accept is meaningful only while seeking an endpoint. Ignore
+        // duplicates once attached; do not let a repeated host control payload
+        // silently move an already-joined client to another endpoint.
+        let attached_now = match self.attachment {
+            Attachment::Unattached => beacon.accept_for(&self.device_id),
+            Attachment::Assigned { .. } => None,
+        };
         if let Some(endpoint) = attached_now {
             self.attachment = Attachment::Assigned { endpoint };
         }
@@ -1107,6 +1123,45 @@ mod tests {
             client.channel_map(),
             Some(ChannelMap::from_raw_mask(masked).unwrap())
         );
+    }
+
+    
+    #[test]
+    fn rejects_beacon_received_on_unexpected_hop_channel_without_state_change() {
+        let mut client = AppClient::new([0x3D, 0, 0, 0], [0; 8], [0; 4], 0);
+        let first = make_beacon_body(all_channels_map().raw_mask(), 11, 1, 500_000, &[0; 12]);
+        let _ = client.on_beacon(APP_S0_BEACON, &first, 10_024, 17).unwrap();
+
+        let second = make_beacon_body(all_channels_map().raw_mask(), 22, 1, 502_000, &[0; 12]);
+        assert_eq!(
+            client.on_beacon(APP_S0_BEACON, &second, 12_024, 23),
+            Err(ClientError::ObservedChannelMismatch {
+                expected: 22,
+                observed: 23,
+            })
+        );
+        assert_eq!(client.raw_hop_index(), Some(11));
+        assert_eq!(client.missed_since_beacon(), 0);
+    }
+
+    #[test]
+    fn duplicate_accept_does_not_reassign_an_attached_client() {
+        let device_id = [9, 8, 7, 6, 5, 4, 3, 2];
+        let mut client = AppClient::new([0x3D, 0, 0, 0], device_id, [0, 0, 1, 0], 0);
+        let mut accept = [0u8; 12];
+        accept[0..3].copy_from_slice(&[1, 0, 2]);
+        accept[3..11].copy_from_slice(&device_id);
+        accept[11] = 2;
+        let first = make_beacon_body(all_channels_map().raw_mask(), 17, 1, 1_000, &accept);
+        let _ = client.on_beacon(APP_S0_BEACON, &first, 5_024, 17).unwrap();
+        assert_eq!(client.attachment(), Attachment::Assigned { endpoint: 2 });
+
+        accept[11] = 4;
+        let repeated = make_beacon_body(all_channels_map().raw_mask(), 28, 1, 3_000, &accept);
+        let receipt = client.on_beacon(APP_S0_BEACON, &repeated, 7_024, 28).unwrap();
+        assert_eq!(receipt.attached_now, None);
+        assert_eq!(client.attachment(), Attachment::Assigned { endpoint: 2 });
+        assert_eq!(receipt.answer.prefix, 0x03);
     }
 
     #[test]
