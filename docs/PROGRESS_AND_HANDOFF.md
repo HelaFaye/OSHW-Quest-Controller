@@ -3,7 +3,7 @@
 **Date:** 2026-12-11  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
-**Current work:** pose UART transport, Touch Plus static-RE parsing/reassembly, and connected-link evidence audit.
+**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, and connected-link evidence audit.
 
 ## Repository baseline
 
@@ -42,7 +42,7 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Added `tools/pose_uart_send.py`: a Linux stdlib-only sender for already-encoded 54-byte frames, with sync/status/finiteness/quaternion/CRC validation, termios baud/flow-control setup, bounded nonblocking writes, optional inter-frame pacing/drain, sequence diagnostics and dry-run mode. It does not create pose frames or implement MCU acknowledgements.
 - Added committed golden bytes at `crates/pose-wire/test-vectors/pose-v1-golden.hex`.
 - Added independent Python reference encoder at `tools/pose_wire_reference.py`; CI checks its output against the committed golden vector.
-- Added stdlib unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics and partial/non-writable fd handling. The tests do not open physical serial hardware.
+- Added 12 standard-library unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics, partial/non-writable fd handling, CLI argument validation and termios configuration on Linux pseudo-terminals. These tests do not open physical serial hardware.
 - Archived 18 selected TouchFrame source files at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and source blob SHAs.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
@@ -52,24 +52,23 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 
 ## Verification
 
-Latest verified implementation commit: `d67e367d499e1caca2c9d47930025d3af4d0c8a2`.
+Latest verified implementation commit: `909520a000a4c7db769148dda0dd7b3d544c62f5`.
 
-GitHub Actions push run [`48917024314` (CI #69)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917024314) and PR run [`48917029063` (CI #70)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917029063) both passed every step:
+GitHub Actions push run [`48917723228` (CI #81)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917723228) and PR run [`48917728380` (CI #82)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917728380) both passed every step:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
-- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 passed
-- `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`
-- `cargo check -p quest-app-link --target thumbv7em-none-eabihf`
-- `cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf`
+- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 Rust tests passed
+- `python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'`: 12 sender tests passed
+- `cargo check` for `quest-pose-wire`, `quest-app-link` and `quest-touchplus-re` on `thumbv7em-none-eabihf`
 
-The Touch Plus header/reassembly integration case uses synthetic data derived from the pinned static-RE notes. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
+The Touch Plus header/reassembly fixtures are synthetic and derived from pinned static-RE notes. The Linux sender's termios behavior is exercised through pseudo-terminals only. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
 ## Next reproducible steps
 
-1. Review PR #2; it contains the pose encoder/sequence implementation, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
-2. Use [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) as the byte-level implementation baseline; preserve the beacon LENGTH and first steady-counter boundary as unresolved.
-3. Acquire repeatable over-air captures from an owned controller to settle beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
-4. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
+1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
+2. Use `tools/pose_uart_send.py --dry-run --input pose-frames.bin` to validate concatenated pre-encoded frames; then test on a correctly wired UART pair with documented baud and flow-control settings. Capture logic-analyzer data and record dropped-frame/error results.
+3. Define a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge and receive-sample age policy. Never subtract timestamps from different clock domains without an offset/rate model.
+4. Acquire repeatable over-air captures from an owned controller to settle Touch Plus beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
 5. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
 6. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
 
