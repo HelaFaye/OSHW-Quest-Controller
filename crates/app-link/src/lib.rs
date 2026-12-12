@@ -1205,7 +1205,11 @@ mod tests {
         ];
         let cipher = RfcCcm::new_from_slice(&key).unwrap();
         let tag = cipher
-            .encrypt_in_place_detached(ccm::aead::generic_array::GenericArray::from_slice(&nonce), &aad, &mut message)
+            .encrypt_in_place_detached(
+                ccm::aead::generic_array::GenericArray::from_slice(&nonce),
+                &aad,
+                &mut message,
+            )
             .unwrap();
         assert_eq!(
             message,
