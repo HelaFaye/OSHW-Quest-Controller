@@ -17,10 +17,11 @@ Run locally after installing the Rust target and Renode 1.17.1:
 
 ```sh
 rustup target add thumbv7em-none-eabihf
-cargo build --manifest-path tools/nrf52840-renode/Cargo.toml --release --target thumbv7em-none-eabihf
-mkdir -p tools/nrf52840-renode/artifacts
-cp tools/nrf52840-renode/target/thumbv7em-none-eabihf/release/nrf52840-renode-smoke tools/nrf52840-renode/artifacts/nrf52840-renode-smoke.elf
-renode-test tools/nrf52840-renode/nrf52840.robot
+cd tools/nrf52840-renode
+cargo build --release --target thumbv7em-none-eabihf
+mkdir -p artifacts
+cp target/thumbv7em-none-eabihf/release/nrf52840-renode-smoke artifacts/nrf52840-renode-smoke.elf
+renode-test nrf52840.robot
 ```
 
 ## Model limits
