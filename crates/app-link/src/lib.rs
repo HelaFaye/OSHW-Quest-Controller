@@ -430,11 +430,7 @@ impl HostClockDiscipline {
     /// The requested local timestamp must be at or after the anchor and no
     /// more than `max_age_us` after it. This is intentionally caller-configured:
     /// allowed age depends on the report cadence and oscillator error budget.
-    pub fn to_host_time_fresh(
-        &self,
-        local_time_us: u64,
-        max_age_us: u64,
-    ) -> Option<u64> {
+    pub fn to_host_time_fresh(&self, local_time_us: u64, max_age_us: u64) -> Option<u64> {
         if !self.initialized {
             return None;
         }
@@ -652,11 +648,7 @@ impl AppClient {
     }
 
     /// Convert a local timer timestamp only while the latest beacon anchor is fresh.
-    pub fn host_time_for_local(
-        &self,
-        local_time_us: u64,
-        max_anchor_age_us: u64,
-    ) -> Option<u64> {
+    pub fn host_time_for_local(&self, local_time_us: u64, max_anchor_age_us: u64) -> Option<u64> {
         self.clock
             .to_host_time_fresh(local_time_us, max_anchor_age_us)
     }
