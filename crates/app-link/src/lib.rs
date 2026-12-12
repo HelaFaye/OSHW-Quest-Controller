@@ -879,7 +879,7 @@ pub fn decrypt_answer(
     let cipher = AppCcm::new_from_slice(key).map_err(|_| CcmError::InvalidKey)?;
     cipher
         .decrypt_in_place_detached(
-            Nonce::<AppCcm>::from_slice(nonce),
+            ccm::aead::generic_array::GenericArray::from_slice(nonce),
             &app_aad(s0),
             ciphertext_in_out,
             ccm::aead::generic_array::GenericArray::from_slice(mic),
