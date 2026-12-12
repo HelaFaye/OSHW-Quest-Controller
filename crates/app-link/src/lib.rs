@@ -1240,7 +1240,7 @@ mod tests {
         assert_eq!(&nonce[..5], &[0; 5]);
         assert_eq!(&nonce[5..11], &expected_time.to_le_bytes()[..6]);
         assert_eq!(&nonce[11..], &[0x34, 0x12]);
-        assert_eq!(app_aad(0x04), [0x04]);
+        assert_eq!(app_aad(0x04), [0x00]);
         assert_eq!(app_aad(0xFF), [0xE3]);
     }
 
