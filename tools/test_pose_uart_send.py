@@ -23,6 +23,7 @@ except ImportError:
         SequenceDiagnostics,
         baud_constant,
         iter_frames,
+        main,
         validate_frame,
         write_all,
     )
