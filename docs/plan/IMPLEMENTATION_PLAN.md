@@ -35,7 +35,7 @@
 - [ ] Specify a Linux CLOCK_MONOTONIC <-> MCU timer clock bridge; do not infer source sample age from MCU receive time alone.
 - [ ] Specify the MCU timer <-> Quest host beacon-time mapping separately, anchored to RADIO ADDRESS events with the on-air preamble correction.
 - [ ] Verify serial link error rate and latency on a physical UART pair; host CI and dry-run validation are not hardware qualification.
-- [ ] Keep the portable no_std test logic executable in a QEMU MPS2-AN386 Cortex-M4 smoke image; the generic CPU model is not an nRF52840 SoC or peripheral emulator.
+- [x] Keep the portable no_std test logic executable in a QEMU MPS2-AN386 Cortex-M4 smoke image; the generic CPU model is not an nRF52840 SoC or peripheral emulator.
 
 ### M2 — nRF52840 control and radio bench
 - [ ] Select an exact RF module/board and capture module datasheet + layout guide.
@@ -44,7 +44,8 @@
 - [x] Add host-time translation with a configurable maximum beacon-anchor age; reject pre-anchor and stale conversions.
 - [x] Classify decrypted APP answers as attach, notification, or command reply while preserving notification records as opaque bytes.
 - [x] Add RFC 3610 CCM known-answer coverage and APP nonce/AAD plus four-byte-MIC round-trip/tamper tests. An APP-specific ciphertext/MIC vector is not published in the cited research and remains unavailable.
-- [ ] Cross-check nRF CCM and AES-ECB/software-CCM implementations against the host reference with hardware known-answer tests. The current Cortex-M4 QEMU smoke job only exercises the software CCM implementation.
+- [x] Add CI-only Renode `v1.17.1` nRF52840 partial-SoC smoke coverage for UARTE0 EasyDMA, ECB AES-128 known-answer output, TIMER0 COMPARE0 → PPI CH0 → RADIO READY and RADIO DISABLED; see [the Renode smoke-test guide](../protocol/NRF52840_RENODE_SMOKE.md).
+- [ ] Cross-check nRF CCM and AES-ECB/software-CCM implementations against the host reference with silicon known-answer tests. QEMU exercises software CCM; Renode exercises the modeled ECB block only.
 - [ ] Implement hardware-timed seek/endpoint TX with fast ramp-up, TIMER compare/PPI, minimum-lead telemetry and late-TX rejection.
 - [ ] Explicitly handle RADIO TXIDLE -> DISABLED -> RX and add a regression test for post-TX beacon reception.
 - [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.

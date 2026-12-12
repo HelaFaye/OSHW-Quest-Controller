@@ -21,11 +21,11 @@ tools/run_mps2_emulator_smoke.sh
 
 ## Explicit limits
 
-This is a **generic Cortex-M4 CPU emulator**, not an nRF52840 SoC emulator and not a controller firmware image. It does not model Nordic RADIO, TIMER, PPI, CCM/AES peripherals, GPIO, SAADC, flash layout, sensor buses, USB, Bluetooth or the Meta controller RF link. The APP-link CCM check executes the crate's software cryptography implementation; it does not exercise Nordic hardware acceleration. The current repository has no nRF52840 register-level HAL or complete firmware entry point to run.
+This is a **generic Cortex-M4 CPU emulator**, not an nRF52840 SoC emulator and not a controller firmware image. This QEMU job does not model Nordic RADIO, TIMER, PPI, CCM/AES peripherals, GPIO, SAADC, flash layout, sensor buses, USB, Bluetooth or the Meta controller RF link. The APP-link CCM check executes the crate's software cryptography implementation; it does not exercise Nordic hardware acceleration. A separate [Renode nRF52840 partial-SoC smoke test](NRF52840_RENODE_SMOKE.md) now exercises selected modeled peripherals; it is still not a complete controller firmware or physical silicon test.
 
 Consequently this job validates that selected portable code links and executes on a Cortex-M4-class target and that the test image boots and exits correctly. It does not validate nRF52840 peripheral behavior, RF deadlines, beacon timing, UART electrical behavior, headset pairing, sensor timing or hardware compatibility. Keep those items deferred until the matching firmware and peripheral model exist.
 
-The existing CI cross-target checks for `thumbv7em-none-eabihf` remain in place. Those checks complement, but do not replace, this executable soft-float M-profile smoke test.
+The existing CI cross-target checks for `thumbv7em-none-eabihf` remain in place. Those checks complement, but do not replace, this executable soft-float M-profile smoke test. For the separate nRF52840 register/peripheral coverage, see [NRF52840_RENODE_SMOKE.md](NRF52840_RENODE_SMOKE.md).
 
 ## References
 

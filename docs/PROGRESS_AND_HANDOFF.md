@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
-**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, connected-link evidence audit, cross-implementation conformance against the pinned TouchFrame C fake-controller core, and a QEMU Cortex-M4 executable smoke test for portable no_std logic.
+**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, connected-link evidence audit, cross-implementation conformance against the pinned TouchFrame C fake-controller core, QEMU Cortex-M4 execution of portable no_std logic, and Renode nRF52840 partial-SoC peripheral smoke coverage.
 
 ## Repository baseline
 
@@ -64,7 +64,9 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 - Added `crates/touchplus-re/examples/check_touchframe_fixture.rs` to parse the C-generated packets with the separate Rust parser and assert the connection-request fields and seven documented notification IDs / payload values.
 - Added `tools/run_touchframe_reference_tests.sh` and CI coverage for the archived two-node simulator at `+15/-15`, `0/0`, and `+100/-100 ppm`, followed by C-to-Rust request/uplink cross-conformance. See `research/TOUCHFRAME_CROSS_CONFORMANCE.md`.
 - Added a bare-metal `quest-mcu-emulator-smoke` image under `tools/mps2-emulator/`. It executes selected pose-wire encode/decode/stream/sequence paths, APP channel-map/timer/software-CCM paths, and Touch Plus request/uplink/chunk/input parsing paths on QEMU's MPS2-AN386 Cortex-M4 model. Details and limits are in [MCU_EMULATOR_SMOKE.md](protocol/MCU_EMULATOR_SMOKE.md).
-- Added an independent `cortex-m-emulator` Actions job that installs `qemu-system-arm` and runs `tools/run_mps2_emulator_smoke.sh`; the first CI result is pending at this commit.
+- Added an independent `cortex-m-emulator` Actions job that installs `qemu-system-arm` and runs `tools/run_mps2_emulator_smoke.sh`.
+- Added `tools/nrf52840-renode/`, a bare-metal nRF52840 peripheral smoke image using the pinned Renode `v1.17.1` platform description. It checks UARTE0 EasyDMA output, the ECB AES-128 known-answer vector, TIMER0 COMPARE0 routed through PPI CH0 to RADIO READY, and RADIO DISABLED. The model and limitations are recorded in [NRF52840_RENODE_SMOKE.md](protocol/NRF52840_RENODE_SMOKE.md).
+- Added a `nrf52840-renode` Actions job using a Renode action pinned to commit `dbc7b9d4a8aeb4a714be9b5421849bdf8702789d`; it builds the test firmware from its crate directory so its nRF52840 `memory.x`/linker configuration is applied.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
 - Added `NotificationReassembler`: one fixed-buffer instance per controller slot; same-ID, sequential 3-bit fragment checks; 63-byte aggregate limit; unfragmented support; fail-closed clearing on broken, interrupted, oversized or exhausted chains. Completed records are borrowed from the reassembler buffer and must be consumed before its next mutation.
@@ -73,28 +75,37 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 
 ## Verification
 
-Latest verified code commit: `adf71ba00194e1bd6de63dd5a45d214e683d7e32`. The subsequent handoff/plan refresh is documentation-only.
+Latest verified implementation/emulator commit: `ec0b7aa4786e495b82fd00629f7489185158d560`.
 
-GitHub Actions push run [`49002385093`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49002385093) and PR run [`49002389195`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49002389195) on the verified code commit both passed every step. The earlier runs listed above are retained in PR history. The current passing workflow includes:
+Both full GitHub Actions workflows on this commit passed:
+- [Push CI run #119](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013380627)
+- [PR CI run #120](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013387299)
+
+Each workflow passed all three jobs: `rust`, `cortex-m-emulator`, and `nrf52840-renode`.
+
+The `rust` job passed:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
-- `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
-- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 Rust tests passed
-- `python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'`: 15 sender tests passed, including dry-run summary, full CLI-to-PTY byte transfer, 8N1/XON-XOFF termios setup and inter-frame pacing
-- `tools/run_touchframe_reference_tests.sh`: archived TouchFrame simulator passed at all three clock-drift pairs; C-generated real-format request and CCM-authenticated notification uplink passed the Rust parser cross-check
-- `cargo check` for `quest-pose-wire`, `quest-app-link` and `quest-touchplus-re` on `thumbv7em-none-eabihf`
+- Independent Python pose-wire golden-vector check
+- `cargo test --workspace --all-targets`: 59 Rust tests (25 APP + 16 pose-wire + 18 Touch Plus RE)
+- 15 Python Linux sender tests using pseudo-terminals
+- Pinned TouchFrame simulator at three clock-drift pairs and C-to-Rust Touch Plus packet conformance
+- `cargo check` for all three crates on `thumbv7em-none-eabihf`
 
-The Touch Plus parser now has two layers of host evidence: synthetic chunk fixtures and a cross-implementation check against real-format bytes emitted by the pinned TouchFrame C fake-controller core. The notification values are generated and deterministic; the source-to-source check is not a live capture or independent proof of the protocol's on-air fields. The archived two-node simulator remains a software radio/crypto model. The Linux sender's termios behavior and CLI byte transfer are exercised through pseudo-terminals only; the tests do not exercise a physical UART adapter. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
+The `cortex-m-emulator` job booted the QEMU MPS2-AN386 Cortex-M4 image and executed pose-wire encoding/decoding/stream/sequence logic, APP channel mapping/timer rollover/software CCM including MIC tamper rejection, and Touch Plus request/uplink/chunk/input parsing.
+
+The `nrf52840-renode` job built the nRF52840-targeted test image with its board memory map, built Renode `v1.17.1`, and passed its Robot Framework test against the pinned nRF52840 partial-SoC model. The test waits for UARTE output confirming ECB AES-128 KAT, TIMER0 COMPARE0 → PPI CH0 → RADIO READY, RADIO DISABLED, and overall completion.
+
+These checks are deliberately emulator-only. QEMU is a generic Cortex-M4 CPU model. Renode's nRF52840 platform is partial: it has modeled UARTE, TIMER, PPI, RADIO and ECB blocks, but not CCM/AES-CCM or SAADC. The RADIO model is synthetic and simplified; the test does not transmit or receive an RF packet. Neither run validates silicon, RF timing, physical UART, real CCM hardware, beacon accounting, first steady-state on-air CCM counter, headset pairing, VIO, or headset compatibility. The TouchFrame simulator and fixtures are also software models. Keep all physical bring-up and over-air validation gates deferred for now.
+
 ## Next reproducible steps
 
-1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, selected TouchFrame source archive, bounded notification reassembly, connected-link audit, C simulator CI, C-to-Rust parser conformance and the new QEMU Cortex-M4 smoke job. It remains an open draft.
-2. Use `tools/pose_uart_send.py --dry-run --input pose-frames.bin` to validate concatenated pre-encoded frames; then test on a correctly wired UART pair with documented baud and flow-control settings. Capture logic-analyzer data and record dropped-frame/error results.
-3. Define a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge and receive-sample age policy. Never subtract timestamps from different clock domains without an offset/rate model.
-4. Acquire repeatable over-air captures from an owned controller to settle Touch Plus beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
-5. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
-6. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
+1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, selected TouchFrame source archive, bounded notification reassembly, connected-link audit, C simulator CI, C-to-Rust parser conformance, QEMU Cortex-M4 execution, and Renode nRF52840 peripheral emulation. It remains an open draft.
+2. Continue emulator-only work: expand deterministic register-level tests and parser/fixture coverage without relying on connected hardware. Keep emulator results separate from physical qualification claims.
+3. Define and unit-test the Linux `CLOCK_MONOTONIC` to MCU TIMER mapping and receive-sample age policy using synthetic clock traces. Never subtract timestamps from different clock domains without an offset/rate model.
+4. Keep the physical UART/logic-analyzer, over-air capture, nRF silicon CCM, RF timing, pairing, VIO, Touch Pro compatibility and PCB validation gates deferred until explicitly resumed. The unresolved Touch Plus beacon LENGTH and first steady-state CCM counter should remain marked unknown until a reproducible capture/MIC check exists.
 7. After 2026-12-29, review the public Magnetar talk/slides/video/source, compare its Beacon/Pulsar findings against the pinned TouchFrame record, and update the protocol evidence ledger.
 
 ## Explicit non-claims
 
-The QEMU test image is a portable-logic smoke harness, not the project's nRF52840 firmware. No working controller firmware image, physical nRF host, nRF RADIO/TIMER/PPI/CCM peripheral test, V4L2 capture, Basalt runtime, Wi-Fi Direct session, Touch Plus hardware pairing, Touch Pro emulation, KiCad board or Quest 3 compatibility has been produced or demonstrated by this project branch.
+The QEMU and Renode images are CI smoke harnesses, not a complete controller firmware. QEMU executes generic Cortex-M4 portable logic; Renode exercises only the peripherals present in its partial nRF52840 model. No physical hardware has been used. No physical UART/RF measurement, nRF52840 silicon test, hardware CCM/AES-CCM, SAADC, RF packet transmission/reception, VIO capture, Basalt runtime, Wi-Fi Direct session, Touch Plus headset pairing, Touch Pro emulation, KiCad board or Quest 3 compatibility has been produced or demonstrated by this project branch.
