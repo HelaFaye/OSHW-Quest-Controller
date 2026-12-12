@@ -84,6 +84,9 @@ fn main() {
                                     assert_eq!((trigger_raw, grip_raw), (0, 4000));
                                 }
                                 InputRecord::Buttons { raw_bits } => assert_eq!(raw_bits, 0),
+                                InputRecord::ControllerState { .. } => {
+                                    panic!("unexpected controller-state record")
+                                }
                                 InputRecord::TouchProximity {
                                     touch_mask,
                                     proximity_mask,
