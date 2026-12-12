@@ -264,7 +264,10 @@ impl Timer32Extender {
                 self.last_extended = (self.epoch << 32) | raw as u64;
                 (self.last_extended, TimerExtendEvent::Wrapped)
             } else {
-                ((self.epoch << 32) | raw as u64, TimerExtendEvent::OutOfOrder)
+                (
+                    (self.epoch << 32) | raw as u64,
+                    TimerExtendEvent::OutOfOrder,
+                )
             }
         } else {
             let forwards = raw - self.last_raw;
@@ -692,7 +695,8 @@ impl AppClient {
         self.raw_hop_index = Some(beacon.raw_hop_index);
         self.phase = ClientPhase::Tracking;
         self.last_beacon_on_air_local_us = Some(beacon_on_air_local_us);
-        self.next_beacon_on_air_local_us = Some(beacon_on_air_local_us.saturating_add(SLOT_PERIOD_US));
+        self.next_beacon_on_air_local_us =
+            Some(beacon_on_air_local_us.saturating_add(SLOT_PERIOD_US));
         self.missed_since_beacon = 0;
 
         let next_raw = advance_raw_hop(beacon.raw_hop_index, hop_seed(&self.link_address), 1)
@@ -738,7 +742,9 @@ impl AppClient {
         local_now_us: u64,
         timing: RadioTiming,
     ) -> Result<TxSchedule, ScheduleError> {
-        let beacon_start = self.last_beacon_on_air_local_us.ok_or(ScheduleError::NoBeaconAnchor)?;
+        let beacon_start = self
+            .last_beacon_on_air_local_us
+            .ok_or(ScheduleError::NoBeaconAnchor)?;
         let answer = self.answer_plan();
         let on_air_deadline_us = beacon_start
             .checked_add(answer.offset_us)
@@ -782,9 +788,8 @@ impl AppClient {
         self.raw_hop_index = Some(new_raw);
 
         if let Some(expected) = self.next_beacon_on_air_local_us {
-            self.next_beacon_on_air_local_us = Some(
-                expected.saturating_add(SLOT_PERIOD_US.saturating_mul(count as u64)),
-            );
+            self.next_beacon_on_air_local_us =
+                Some(expected.saturating_add(SLOT_PERIOD_US.saturating_mul(count as u64)));
         }
         self.missed_since_beacon = missed_total;
 
@@ -800,7 +805,10 @@ impl AppClient {
             .ok_or(ClientError::NoTrackingAnchor)?
             .map_raw(next_raw)
             .map_err(|_| ClientError::NoTrackingAnchor)?;
-        Ok(MissResult::StillTracking { missed_total, next_channel })
+        Ok(MissResult::StillTracking {
+            missed_total,
+            next_channel,
+        })
     }
 
     pub fn reset_to_seeking(&mut self) {
@@ -934,8 +942,7 @@ mod tests {
     #[test]
     fn mask_validation_distinguishes_client_rules_and_host_seek_rule() {
         let no_seek = ChannelMap::from_raw_mask(
-            (((1u64 << 37) - 1) << 3)
-                & !((1u64 << (17 + 3)) | (1u64 << (36 + 3)) | (1u64 << 3)),
+            (((1u64 << 37) - 1) << 3) & !((1u64 << (17 + 3)) | (1u64 << (36 + 3)) | (1u64 << 3)),
         )
         .unwrap();
         assert_eq!(
@@ -1020,10 +1027,7 @@ mod tests {
             clock.observe_radio_address(12_024, 1_000),
             ClockUpdate::Accepted { .. }
         ));
-        assert_eq!(
-            clock.last_host_extended_us(),
-            Some((1u64 << 48) + 1_000)
-        );
+        assert_eq!(clock.last_host_extended_us(), Some((1u64 << 48) + 1_000));
     }
 
     #[test]
@@ -1085,17 +1089,24 @@ mod tests {
         let excluded = ((1u64 << 10) - 1) << (10 + 3);
         let masked = all.raw_mask() & !excluded;
         let second = make_beacon_body(masked, 22, 1, 502_000, &[0; 12]);
-        let receipt = client.on_beacon(APP_S0_BEACON, &second, 12_024, 22).unwrap();
+        let receipt = client
+            .on_beacon(APP_S0_BEACON, &second, 12_024, 22)
+            .unwrap();
         assert_eq!(receipt.channel_for_received_beacon, 22);
         assert_eq!(receipt.channel_for_next_slot, 33);
         assert!(receipt.mask_changed);
         assert!(receipt.mask_accepted);
 
         let invalid = make_beacon_body(0, 33, 1, 504_000, &[0; 12]);
-        let receipt = client.on_beacon(APP_S0_BEACON, &invalid, 14_024, 33).unwrap();
+        let receipt = client
+            .on_beacon(APP_S0_BEACON, &invalid, 14_024, 33)
+            .unwrap();
         assert!(!receipt.mask_accepted);
         assert_eq!(receipt.channel_for_next_slot, 7);
-        assert_eq!(client.channel_map(), Some(ChannelMap::from_raw_mask(masked).unwrap()));
+        assert_eq!(
+            client.channel_map(),
+            Some(ChannelMap::from_raw_mask(masked).unwrap())
+        );
     }
 
     #[test]
@@ -1111,7 +1122,10 @@ mod tests {
         assert_eq!(receipt.attached_now, Some(2));
         assert_eq!(receipt.answer.prefix, 0x03);
         assert_eq!(receipt.answer.offset_us, 875);
-        assert_eq!(receipt.answer.kind, AnswerKind::EndpointAnswer { endpoint: 2 });
+        assert_eq!(
+            receipt.answer.kind,
+            AnswerKind::EndpointAnswer { endpoint: 2 }
+        );
     }
 
     #[test]
@@ -1125,7 +1139,9 @@ mod tests {
         assert_eq!(window.opens_at_us, 11_900);
         assert_eq!(window.closes_at_us, 12_300);
 
-        let schedule = client.schedule_answer(10_178, RadioTiming::RESEARCH_BASELINE).unwrap();
+        let schedule = client
+            .schedule_answer(10_178, RadioTiming::RESEARCH_BASELINE)
+            .unwrap();
         assert_eq!(schedule.on_air_deadline_us, 10_350);
         assert_eq!(schedule.timer_compare_us, 10_310);
         assert_eq!(schedule.latest_safe_arm_us, 10_290);
@@ -1149,7 +1165,10 @@ mod tests {
 
         assert!(matches!(
             client.on_missed_beacons(24).unwrap(),
-            MissResult::StillTracking { missed_total: 24, .. }
+            MissResult::StillTracking {
+                missed_total: 24,
+                ..
+            }
         ));
         assert_eq!(client.phase(), ClientPhase::Tracking);
         assert_eq!(client.on_missed_beacons(1).unwrap(), MissResult::LinkLost);
@@ -1173,18 +1192,16 @@ mod tests {
     fn rfc3610_ccm_known_answer_vector_1() {
         type RfcCcm = Ccm<Aes128, U8, U13>;
         let key = [
-            0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7,
-            0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF,
+            0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD,
+            0xCE, 0xCF,
         ];
         let nonce = [
-            0x00, 0x00, 0x00, 0x03, 0x02, 0x01, 0x00,
-            0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5,
+            0x00, 0x00, 0x00, 0x03, 0x02, 0x01, 0x00, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5,
         ];
         let aad = [0, 1, 2, 3, 4, 5, 6, 7];
         let mut message = [
-            0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
-            0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
-            0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E,
+            0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15,
+            0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E,
         ];
         let cipher = RfcCcm::new_from_slice(&key).unwrap();
         let tag = cipher
@@ -1193,9 +1210,8 @@ mod tests {
         assert_eq!(
             message,
             [
-                0x58, 0x8C, 0x97, 0x9A, 0x61, 0xC6, 0x63, 0xD2,
-                0xF0, 0x66, 0xD0, 0xC2, 0xC0, 0xF9, 0x89, 0x80,
-                0x6D, 0x5F, 0x6B, 0x61, 0xDA, 0xC3, 0x84,
+                0x58, 0x8C, 0x97, 0x9A, 0x61, 0xC6, 0x63, 0xD2, 0xF0, 0x66, 0xD0, 0xC2, 0xC0, 0xF9,
+                0x89, 0x80, 0x6D, 0x5F, 0x6B, 0x61, 0xDA, 0xC3, 0x84,
             ]
         );
         assert_eq!(
