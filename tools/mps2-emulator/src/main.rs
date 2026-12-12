@@ -32,7 +32,8 @@ fn main() -> ! {
     let _ = hprintln!("PASS: Touch Plus request, uplink, chunk and input parsing");
 
     let _ = hprintln!("PASS: all Cortex-M4 emulator checks");
-    debug::exit(debug::EXIT_SUCCESS)
+    debug::exit(debug::EXIT_SUCCESS);
+    loop {}
 }
 
 fn test_pose_wire() {
@@ -173,5 +174,6 @@ fn test_touchplus_parser() {
 #[panic_handler]
 fn panic(info: &PanicInfo<'_>) -> ! {
     let _ = hprintln!("FAIL: {}", info);
-    debug::exit(debug::EXIT_FAILURE)
+    debug::exit(debug::EXIT_FAILURE);
+    loop {}
 }
