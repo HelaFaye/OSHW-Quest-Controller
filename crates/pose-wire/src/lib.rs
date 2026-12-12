@@ -121,7 +121,6 @@ pub fn decode_frame(bytes: &[u8]) -> Result<PoseFrame, DecodeError> {
     })
 }
 
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EncodeError {
     ReservedStatusBitsSet,
@@ -182,7 +181,6 @@ pub fn encode_frame(frame: &PoseFrame) -> Result<[u8; FRAME_LEN], EncodeError> {
     Ok(bytes)
 }
 
-
 fn read_f32(bytes: &[u8], offset: usize) -> f32 {
     f32::from_bits(u32::from_le_bytes([
         bytes[offset],
@@ -220,7 +218,6 @@ pub fn extrapolate_position(
         None
     }
 }
-
 
 /// Classification of an observed 8-bit frame sequence number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -437,7 +434,6 @@ mod tests {
         frame[CRC_OFFSET..].copy_from_slice(&crc.to_le_bytes());
     }
 
-
     fn sample_pose() -> PoseFrame {
         PoseFrame {
             sequence: 7,
@@ -490,7 +486,6 @@ mod tests {
         frame
     }
 
-
     #[test]
     fn encoder_matches_committed_cross_language_golden_vector() {
         let encoded = encode_frame(&sample_pose()).unwrap();
@@ -517,7 +512,10 @@ mod tests {
     fn sequence_tracker_handles_wrap_gap_duplicates_and_old_frames() {
         let mut tracker = SequenceTracker::new();
         assert_eq!(tracker.observe(254), SequenceEvent::First { sequence: 254 });
-        assert_eq!(tracker.observe(255), SequenceEvent::InOrder { sequence: 255 });
+        assert_eq!(
+            tracker.observe(255),
+            SequenceEvent::InOrder { sequence: 255 }
+        );
         assert_eq!(tracker.observe(0), SequenceEvent::InOrder { sequence: 0 });
         assert_eq!(tracker.observe(0), SequenceEvent::Duplicate { sequence: 0 });
         assert_eq!(
