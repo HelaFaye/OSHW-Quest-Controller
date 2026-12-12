@@ -42,7 +42,7 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Added `tools/pose_uart_send.py`: a Linux stdlib-only sender for already-encoded 54-byte frames, with sync/status/finiteness/quaternion/CRC validation, termios baud/flow-control setup, bounded nonblocking writes, optional inter-frame pacing/drain, sequence diagnostics and dry-run mode. It does not create pose frames or implement MCU acknowledgements.
 - Added committed golden bytes at `crates/pose-wire/test-vectors/pose-v1-golden.hex`.
 - Added independent Python reference encoder at `tools/pose_wire_reference.py`; CI checks its output against the committed golden vector.
-- Added 12 standard-library unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics, partial/non-writable fd handling, CLI argument validation and termios configuration on Linux pseudo-terminals. These tests do not open physical serial hardware.
+- Added 15 standard-library unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics, partial/non-writable fd handling, CLI argument validation, dry-run summary, CLI-to-pseudo-terminal binary transfer, raw 8N1/XON-XOFF termios setup and inter-frame pacing. These tests do not open physical serial hardware.
 - Archived 18 selected TouchFrame source files at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and source blob SHAs.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
@@ -52,17 +52,17 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 
 ## Verification
 
-Latest verified implementation commit: `909520a000a4c7db769148dda0dd7b3d544c62f5`.
+Latest verified implementation commit: `837e50194a41549775f0c4b0973422e75eb0878c`.
 
-GitHub Actions push run [`48917723228` (CI #81)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917723228) and PR run [`48917728380` (CI #82)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48917728380) both passed every step:
+GitHub Actions push run [`48918096519` (CI #87)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48918096519) and PR run [`48918101208` (CI #88)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48918101208) both passed every step:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
 - `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 Rust tests passed
-- `python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'`: 12 sender tests passed
+- `python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'`: 15 sender tests passed, including dry-run summary, full CLI-to-PTY byte transfer, 8N1/XON-XOFF termios setup and inter-frame pacing
 - `cargo check` for `quest-pose-wire`, `quest-app-link` and `quest-touchplus-re` on `thumbv7em-none-eabihf`
 
-The Touch Plus header/reassembly fixtures are synthetic and derived from pinned static-RE notes. The Linux sender's termios behavior is exercised through pseudo-terminals only. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
+The Touch Plus header/reassembly fixtures are synthetic and derived from pinned static-RE notes. The Linux sender's termios behavior and CLI byte transfer are exercised through pseudo-terminals only; the tests do not exercise a physical UART adapter. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
 ## Next reproducible steps
 
 1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
