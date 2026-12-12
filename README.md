@@ -10,7 +10,7 @@ The software foundation has two portable, `no_std` Rust crates:
 
 - `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It provides a 54-byte v1 encoder/decoder, CRC validation, stream resynchronization, sequence-loss diagnostics and an independent golden vector.
 - `quest-app-link`: a host-simulated **Quest 2 APP/Pulsar client profile** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline, attachment state, response deadlines, AES-128-CCM framing and outer answer classification. It is specifically based on Quest 2 firmware v1.9.2.
-- `quest-touchplus-re`: a separate **Quest 3 Touch Plus static-RE parser** for the documented 25-byte connection request, controller uplink envelope, notification chunks and known input records. It preserves unknown fields and does not implement pairing or RF.
+- `quest-touchplus-re`: a separate **Quest 3 Touch Plus static-RE parser** for the documented 25-byte connection request, controller uplink envelope, notification chunks, bounded cross-notification fragment reassembly and known input records. It preserves unknown fields and does not implement pairing or RF.
 
 The APP simulator follows Patchvara's public research profile, whose APP-link tests were performed against a left Quest 2 controller on firmware v1.9.2. It is not a Quest 3 Touch Plus or Touch Pro / Starlet profile. The Touch Plus parser follows a pinned TouchFrame static-RE source snapshot; its synthetic fixtures and host tests are not live RF validation. Touch Pro / Starlet remains a separate, unimplemented target profile.
 

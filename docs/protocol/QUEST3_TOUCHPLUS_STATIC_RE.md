@@ -41,7 +41,7 @@ Notification payload begins with a stream of repeated chunks. Each chunk has a l
 | 12–14 | fragment sequence |
 | 15 | last-fragment flag |
 
-The parser is an iterator over individual chunks. It validates header and payload bounds and reports truncation. It does **not** reassemble fragments spanning successive notifications; the upstream RE notes that fragments can span notifications and a broken sequence drops the rest. That stateful reassembly remains unimplemented.
+The parser provides an iterator over individual chunks and a separate `NotificationReassembler` state machine. The reassembler is allocation-free, uses a fixed 63-byte buffer, and must be instantiated per controller slot. It accepts either an unfragmented chunk or a sequence beginning at fragment 0; subsequent fragments must keep the same notification ID and increment the 3-bit sequence by one. The aggregate payload may not exceed 63 bytes. A sequence gap, ID change, interrupted chain, excess length or unfinished sequence at fragment 7 clears the in-progress data and returns an error. After an error, the caller must discard the remaining chunks in that controller notification and wait for a fresh fragment-0 start. Completion returns a borrowed slice into the reassembler buffer, valid only until its next push or reset call. These rules are derived from TouchFrame's pinned static-RE notes and remain unverified against live radio captures.
 
 ## Supported input records
 
@@ -72,7 +72,7 @@ The IMU record remains in raw sensor units. The source recommends reading comman
 - SPL / X25519 pairing and key storage.
 - Negotiation and steady-state CCM nonce/counter implementation.
 - Downlink TL request/response host.
-- Notification reassembly across packets.
+- RF transport and live capture/validation of the reassembly path.
 - Physical radio, sniffer capture, MIC verification against a real Touch Plus.
 - Touch Pro / Starlet profile.
 

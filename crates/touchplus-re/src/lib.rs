@@ -224,6 +224,207 @@ impl<'a> Iterator for NotificationChunkIter<'a> {
     }
 }
 
+
+/// Maximum combined payload length accepted for one reassembled notification.
+///
+/// Each on-air chunk advertises at most 63 bytes, and TouchFrame's static RE
+/// notes also cap a complete multi-fragment notification at 0x3f bytes.
+pub const MAX_REASSEMBLED_NOTIFICATION_LEN: usize = 0x3F;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReassemblyError {
+    UnexpectedFragmentStart {
+        actual_sequence: u8,
+    },
+    NotificationIdMismatch {
+        expected: u8,
+        actual: u8,
+    },
+    FragmentSequenceMismatch {
+        expected: u8,
+        actual: u8,
+    },
+    AggregatePayloadTooLong {
+        current_len: usize,
+        fragment_len: usize,
+        maximum: usize,
+    },
+    InterruptedByUnfragmentedChunk {
+        notification_id: u8,
+    },
+    FragmentSequenceExhausted,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReassemblyEvent<'a> {
+    Pending,
+    Complete {
+        notification_id: u8,
+        payload: &'a [u8],
+    },
+}
+
+/// Reassembles notification fragments for one controller slot.
+///
+/// Create one instance per connected controller; fragment state is not shared
+/// between slots. A chain starts at sequence 0, retains one notification ID,
+/// increments the 3-bit sequence by one, and may contain at most 63 bytes.
+/// Any error clears the in-progress chain. The caller should discard the
+/// remaining chunks in the current controller notification after an error and
+/// resume only when a fresh sequence-0 fragment is received.
+///
+/// The returned payload borrows this reassembler's fixed buffer and remains
+/// valid only until the next push or reset call.
+pub struct NotificationReassembler {
+    active: bool,
+    notification_id: u8,
+    next_fragment_sequence: u8,
+    len: usize,
+    bytes: [u8; MAX_REASSEMBLED_NOTIFICATION_LEN],
+}
+
+impl NotificationReassembler {
+    pub const fn new() -> Self {
+        Self {
+            active: false,
+            notification_id: 0,
+            next_fragment_sequence: 0,
+            len: 0,
+            bytes: [0; MAX_REASSEMBLED_NOTIFICATION_LEN],
+        }
+    }
+
+    pub const fn is_pending(&self) -> bool {
+        self.active
+    }
+
+    /// Consume one parsed chunk from this controller's notification stream.
+    ///
+    /// An unfragmented chunk is returned immediately. A fragmented chain
+    /// returns Pending until its final chunk arrives. Malformed or interrupted
+    /// chains are discarded and reported as errors.
+    pub fn push<'a>(
+        &'a mut self,
+        chunk: NotificationChunk<'_>,
+    ) -> Result<ReassemblyEvent<'a>, ReassemblyError> {
+        if chunk.is_unfragmented {
+            if self.active {
+                self.reset();
+                return Err(ReassemblyError::InterruptedByUnfragmentedChunk {
+                    notification_id: chunk.notification_id,
+                });
+            }
+
+            if let Err(error) = self.append_payload(chunk.payload) {
+                self.reset();
+                return Err(error);
+            }
+
+            return Ok(ReassemblyEvent::Complete {
+                notification_id: chunk.notification_id,
+                payload: &self.bytes[..self.len],
+            });
+        }
+
+        if !self.active {
+            if chunk.fragment_sequence != 0 {
+                return Err(ReassemblyError::UnexpectedFragmentStart {
+                    actual_sequence: chunk.fragment_sequence,
+                });
+            }
+
+            self.notification_id = chunk.notification_id;
+            self.len = 0;
+            if let Err(error) = self.append_payload(chunk.payload) {
+                self.reset();
+                return Err(error);
+            }
+
+            if chunk.is_last_fragment {
+                return Ok(ReassemblyEvent::Complete {
+                    notification_id: self.notification_id,
+                    payload: &self.bytes[..self.len],
+                });
+            }
+
+            self.active = true;
+            self.next_fragment_sequence = 1;
+            return Ok(ReassemblyEvent::Pending);
+        }
+
+        if chunk.notification_id != self.notification_id {
+            let error = ReassemblyError::NotificationIdMismatch {
+                expected: self.notification_id,
+                actual: chunk.notification_id,
+            };
+            self.reset();
+            return Err(error);
+        }
+
+        if chunk.fragment_sequence != self.next_fragment_sequence {
+            let error = ReassemblyError::FragmentSequenceMismatch {
+                expected: self.next_fragment_sequence,
+                actual: chunk.fragment_sequence,
+            };
+            self.reset();
+            return Err(error);
+        }
+
+        if let Err(error) = self.append_payload(chunk.payload) {
+            self.reset();
+            return Err(error);
+        }
+
+        if chunk.is_last_fragment {
+            self.active = false;
+            return Ok(ReassemblyEvent::Complete {
+                notification_id: self.notification_id,
+                payload: &self.bytes[..self.len],
+            });
+        }
+
+        // The on-air sequence has only three bits. Do not wrap a malformed
+        // unfinished chain from sequence 7 back to 0.
+        if chunk.fragment_sequence == 7 {
+            self.reset();
+            return Err(ReassemblyError::FragmentSequenceExhausted);
+        }
+
+        self.next_fragment_sequence = chunk.fragment_sequence + 1;
+        Ok(ReassemblyEvent::Pending)
+    }
+
+    pub fn reset(&mut self) {
+        self.active = false;
+        self.next_fragment_sequence = 0;
+        self.len = 0;
+    }
+
+    fn append_payload(&mut self, payload: &[u8]) -> Result<(), ReassemblyError> {
+        let current_len = self.len;
+        let Some(new_len) = current_len
+            .checked_add(payload.len())
+            .filter(|length| *length <= MAX_REASSEMBLED_NOTIFICATION_LEN)
+        else {
+            return Err(ReassemblyError::AggregatePayloadTooLong {
+                current_len,
+                fragment_len: payload.len(),
+                maximum: MAX_REASSEMBLED_NOTIFICATION_LEN,
+            });
+        };
+
+        self.bytes[current_len..new_len].copy_from_slice(payload);
+        self.len = new_len;
+        Ok(())
+    }
+}
+
+impl Default for NotificationReassembler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ImuSample {
     /// 48-bit timestamp in the Touch Plus dongle's translated microsecond clock.
@@ -404,6 +605,23 @@ fn read_i16(bytes: &[u8], offset: usize) -> i16 {
 mod tests {
     use super::*;
 
+    fn chunk(
+        notification_id: u8,
+        fragment_sequence: u8,
+        is_last_fragment: bool,
+        is_unfragmented: bool,
+        payload: &[u8],
+    ) -> NotificationChunk<'_> {
+        NotificationChunk {
+            notification_id,
+            fragment_sequence,
+            is_last_fragment,
+            is_unfragmented,
+            payload,
+        }
+    }
+
+
     #[test]
     fn parses_touchplus_25_byte_request_and_retains_unknown_tail() {
         let mut bytes = [0u8; CONNECT_REQUEST_LEN];
@@ -518,6 +736,134 @@ mod tests {
         let mut iter = NotificationChunkIter::new(&[0x82, 0x80, 0xAA]);
         assert_eq!(iter.next(), Some(Err(ChunkError::TruncatedPayload)));
         assert!(iter.next().is_none());
+    }
+
+
+    #[test]
+    fn reassembles_single_chunk_notification() {
+        let mut reassembler = NotificationReassembler::new();
+        assert_eq!(
+            reassembler.push(chunk(2, 0, true, true, &[0xAA, 0xBB])),
+            Ok(ReassemblyEvent::Complete {
+                notification_id: 2,
+                payload: &[0xAA, 0xBB],
+            })
+        );
+        assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn reassembles_fragments_across_controller_notifications() {
+        let mut reassembler = NotificationReassembler::new();
+        assert_eq!(
+            reassembler.push(chunk(0x17, 0, false, false, &[0x10, 0x11])),
+            Ok(ReassemblyEvent::Pending)
+        );
+        assert_eq!(
+            reassembler.push(chunk(0x17, 1, false, false, &[0x20, 0x21])),
+            Ok(ReassemblyEvent::Pending)
+        );
+
+        let completed = reassembler
+            .push(chunk(0x17, 2, true, false, &[0x30]))
+            .unwrap();
+        assert_eq!(
+            completed,
+            ReassemblyEvent::Complete {
+                notification_id: 0x17,
+                payload: &[0x10, 0x11, 0x20, 0x21, 0x30],
+            }
+        );
+        assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn fragment_reassembler_rejects_unexpected_and_missing_sequences() {
+        let mut reassembler = NotificationReassembler::new();
+        assert_eq!(
+            reassembler.push(chunk(4, 2, true, false, &[1])),
+            Err(ReassemblyError::UnexpectedFragmentStart {
+                actual_sequence: 2
+            })
+        );
+
+        assert_eq!(
+            reassembler.push(chunk(4, 0, false, false, &[1])),
+            Ok(ReassemblyEvent::Pending)
+        );
+        assert_eq!(
+            reassembler.push(chunk(4, 2, true, false, &[2])),
+            Err(ReassemblyError::FragmentSequenceMismatch {
+                expected: 1,
+                actual: 2
+            })
+        );
+        assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn fragment_reassembler_rejects_notification_id_changes() {
+        let mut reassembler = NotificationReassembler::new();
+        assert_eq!(
+            reassembler.push(chunk(3, 0, false, false, &[1, 2])),
+            Ok(ReassemblyEvent::Pending)
+        );
+        assert_eq!(
+            reassembler.push(chunk(4, 1, true, false, &[3])),
+            Err(ReassemblyError::NotificationIdMismatch {
+                expected: 3,
+                actual: 4
+            })
+        );
+        assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn fragment_reassembler_enforces_63_byte_aggregate_limit() {
+        let mut reassembler = NotificationReassembler::new();
+        let first = [0x11; 40];
+        let second = [0x22; 24];
+        assert_eq!(
+            reassembler.push(chunk(8, 0, false, false, &first)),
+            Ok(ReassemblyEvent::Pending)
+        );
+        assert_eq!(
+            reassembler.push(chunk(8, 1, true, false, &second)),
+            Err(ReassemblyError::AggregatePayloadTooLong {
+                current_len: 40,
+                fragment_len: 24,
+                maximum: MAX_REASSEMBLED_NOTIFICATION_LEN,
+            })
+        );
+        assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn fragment_reassembler_discards_interrupted_and_exhausted_chains() {
+        let mut reassembler = NotificationReassembler::new();
+        assert_eq!(
+            reassembler.push(chunk(5, 0, false, false, &[1])),
+            Ok(ReassemblyEvent::Pending)
+        );
+        assert_eq!(
+            reassembler.push(chunk(6, 0, true, true, &[9])),
+            Err(ReassemblyError::InterruptedByUnfragmentedChunk {
+                notification_id: 6
+            })
+        );
+        assert!(!reassembler.is_pending());
+
+        for sequence in 0..7 {
+            assert_eq!(
+                reassembler.push(chunk(5, sequence, false, false, &[sequence])),
+                Ok(ReassemblyEvent::Pending)
+            );
+        }
+        assert_eq!(
+            reassembler.push(chunk(5, 7, false, false, &[7])),
+            Err(ReassemblyError::FragmentSequenceExhausted)
+        );
+        assert!(!reassembler.is_pending());
     }
 
     #[test]

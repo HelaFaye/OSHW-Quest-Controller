@@ -1,6 +1,6 @@
 # Quest 3 Touch Plus and Touch Pro project comparison
 
-**Review date:** 2026-12-12  
+**Review date:** 2026-12-11  
 **TouchFrame snapshot:** [MrCheese5/TouchFrame at `74ae0a699965295a876d39ba84f56b760396f476`](https://github.com/MrCheese5/TouchFrame/commit/74ae0a699965295a876d39ba84f56b760396f476)  
 **Full selected source snapshot:** [`archives/touchframe-74ae0a6/`](archives/touchframe-74ae0a6/)
 
@@ -36,7 +36,7 @@ The pinned upstream documents describe:
 | Addresses / identifiers | Four-byte APP link address plus 8-byte device ID in current model | 64-bit controller device ID and host-assigned network address in Touch Plus notes | Keep separate types and explicit byte-order assertions |
 | Host beacon | Quest 2 profile | Touch Plus beacon has additional fields, including session nonce / downlink data | Separate parser and fixtures |
 | Uplink crypto | Quest 2 AES-CCM nonce and AAD model | Touch Plus has negotiation and steady-state nonce/key behavior with packet counters and slot key/IV state | Do not reuse Quest 2 nonce builder or CCM framing |
-| Notification format | Outer classifier only; notification records opaque | More detailed Touch Plus notification chunk/register map documented; some sensor bytes remain unknown | Partial Touch Plus chunk/input parser now exists; implement reassembly and validate with captured fixtures |
+| Notification format | Outer classifier only; notification records opaque | More detailed Touch Plus notification chunk/register map documented; some sensor bytes remain unknown | Touch Plus chunk/input parsing and bounded fragment reassembly now exist; validate with captured fixtures |
 | IMU | Generic 6DoF VIO pose is internal UART data | Touch Plus ICM-42686, 500 Hz IMU stream, calibration and axis mapping documented | Do not copy Touch Plus sensor scaling into our own camera/IMU hardware |
 | Optical tracking | OV9281 camera + Basalt VIO proposed on each controller | TouchFrame uses Steam Frame camera tracker and controller IR strobes | Architecturally different; compare tracking requirements, not code paths |
 | Haptics | Proposed LRA/DRV2605L plus missing Touch Pro-localized VCM channels | Touch Plus haptics/register path documented, with limitations for multi-haptics | Retain a separate Touch Pro actuator requirement matrix |
@@ -61,7 +61,7 @@ These are upstream static reverse-engineering findings, not manufacturer specifi
 1. Retain `quest-app-link` as a **Quest 2 v1.9.2 research profile**.
 2. Add a separately named Quest 3 Touch Plus profile after a source audit; do not make the current parser accept both wire formats through heuristic length checks.
 3. Keep Touch Pro / Starlet as a third independent target profile. TouchFrame does not close its pairing, report, tracking transport or Horizon OS acceptance questions.
-4. The `quest-touchplus-re` crate now parses the 25-byte request, controller uplink header, chunk stream and source-described input records. Its unit fixtures are synthetic examples from static RE, not on-air captures. Prioritize the remaining beacon/pairing/CCM/downlink audit and fragment reassembly.
+4. The `quest-touchplus-re` crate now parses the 25-byte request, controller uplink header, chunk stream and source-described input records. Its unit fixtures are synthetic examples from static RE, not on-air captures. Prioritize the remaining beacon/pairing/CCM/downlink audit and live-capture validation of chunk reassembly.
 5. Keep the per-controller OV9281/Basalt VIO architecture as a separate hypothesis. TouchFrame's Steam Frame LED tracking is useful as a comparison, not a replacement for onboard self-tracking.
 6. Maintain a test matrix by controller family, firmware version, headset/Horizon OS build, transport profile and evidence level.
 

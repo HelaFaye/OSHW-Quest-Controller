@@ -1,6 +1,6 @@
 # Progress and next-engineer handoff
 
-**Date:** 2026-12-12  
+**Date:** 2026-12-11  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
 **Current work:** shared pose UART encoder/sequence diagnostics and Quest 3 Touch Plus source-profile comparison.
@@ -44,6 +44,7 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Archived 18 selected TouchFrame source files at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and source blob SHAs.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
+- Added `NotificationReassembler`: one fixed-buffer instance per controller slot; same-ID, sequential 3-bit fragment checks; 63-byte aggregate limit; unfragmented support; fail-closed clearing on broken, interrupted, oversized or exhausted chains. Completed records are borrowed from the reassembler buffer and must be consumed before its next mutation.
 
 ## Verification
 
@@ -65,7 +66,7 @@ These are hosted source/host tests and cross-target compile checks, not physical
 1. Verify CI for the Python reference vector and source/docs archive commit.
 2. Review PR #2; it contains the encoder/sequence implementation, source snapshot and profile separation.
 3. Audit TouchFrame's Touch Plus connected-link, pairing, beacon, nonce and input-notification fields into a source-backed evidence ledger. Keep UNKNOWN fields explicit.
-4. Implement a separately typed Quest 3 Touch Plus parser/profile with static fixtures from the pinned source, then validate with physical over-air captures. Keep Touch Pro / Starlet as a third independent profile.
+4. Audit the remaining Touch Plus beacon, pairing, negotiation nonce and steady-state counter fields; do not implement ambiguous layouts without independent fixtures. Keep Touch Pro / Starlet as a third independent profile.
 5. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
 6. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
 7. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
