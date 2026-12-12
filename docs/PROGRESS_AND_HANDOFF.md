@@ -31,7 +31,7 @@ The repository was empty when work began: no commit, tracked files, branches, is
 
 ## Verification status
 
-At handoff creation the branch has been authored through the GitHub API. The actual Actions workflow result must be checked after push; do not claim CI is green until the run and job logs have been inspected. No local compiler or physical hardware result is implied by the source changes alone.
+GitHub Actions run `48908002701` (push, commit `3eb6a7916b1036aab9e83c6b02637bfaecf7bc31`) started on the hosted runner with Rust 1.100.1 and failed at `cargo fmt --all -- --check`. The job log contained rustfmt-only diffs; Clippy, unit tests and the embedded-target check were skipped. Those exact formatting changes are being applied in the next commit. No local compiler or physical hardware result is implied by the source changes alone.
 
 ## Next steps
 

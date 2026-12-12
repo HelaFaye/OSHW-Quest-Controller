@@ -78,8 +78,7 @@ pub fn decode_frame(bytes: &[u8]) -> Result<PoseFrame, DecodeError> {
     }
 
     let timestamp_ns = u64::from_le_bytes([
-        bytes[4], bytes[5], bytes[6], bytes[7],
-        bytes[8], bytes[9], bytes[10], bytes[11],
+        bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11],
     ]);
     let position_m = [
         read_f32(bytes, 12),
@@ -98,7 +97,12 @@ pub fn decode_frame(bytes: &[u8]) -> Result<PoseFrame, DecodeError> {
         read_f32(bytes, 48),
     ];
 
-    if position_m.iter().chain(orientation_xyzw.iter()).chain(velocity_mps.iter()).any(|v| !v.is_finite()) {
+    if position_m
+        .iter()
+        .chain(orientation_xyzw.iter())
+        .chain(velocity_mps.iter())
+        .any(|v| !v.is_finite())
+    {
         return Err(DecodeError::NonFiniteValue);
     }
 
@@ -233,9 +237,7 @@ impl StreamDecoder {
         let mut next_sync = None;
         let mut index = 1;
         while index + 1 < FRAME_LEN {
-            if self.buffer[index] == SYNC_BYTES[0]
-                && self.buffer[index + 1] == SYNC_BYTES[1]
-            {
+            if self.buffer[index] == SYNC_BYTES[0] && self.buffer[index + 1] == SYNC_BYTES[1] {
                 next_sync = Some(index);
                 break;
             }
@@ -321,7 +323,10 @@ mod tests {
     #[test]
     fn rejects_wrong_length_and_bad_sync() {
         let bytes = sample_frame();
-        assert_eq!(decode_frame(&bytes[..FRAME_LEN - 1]), Err(DecodeError::WrongLength));
+        assert_eq!(
+            decode_frame(&bytes[..FRAME_LEN - 1]),
+            Err(DecodeError::WrongLength)
+        );
         let mut bad = bytes;
         bad[0] = 0;
         assert_eq!(decode_frame(&bad), Err(DecodeError::BadSync));
@@ -339,7 +344,10 @@ mod tests {
         let mut bytes = sample_frame();
         bytes[3] |= 0x80;
         refresh_crc(&mut bytes);
-        assert_eq!(decode_frame(&bytes), Err(DecodeError::ReservedStatusBitsSet));
+        assert_eq!(
+            decode_frame(&bytes),
+            Err(DecodeError::ReservedStatusBitsSet)
+        );
     }
 
     #[test]
