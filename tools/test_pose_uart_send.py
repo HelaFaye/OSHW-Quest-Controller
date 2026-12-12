@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import io
 import math
+import os
+import pty
 import struct
+import termios
 import unittest
 from contextlib import redirect_stderr
 
@@ -11,6 +14,7 @@ try:
         FrameError,
         SequenceDiagnostics,
         baud_constant,
+        configure_serial,
         iter_frames,
         main,
         validate_frame,
@@ -117,6 +121,49 @@ class PoseUartSenderTests(unittest.TestCase):
 
         with self.assertRaises(TimeoutError):
             write_all(9, b"frame", 1.0, writer=writer, waiter=waiter)
+
+
+    def test_configures_raw_8n1_on_linux_pseudoterminal(self):
+        master, slave = pty.openpty()
+        original = None
+        try:
+            original = configure_serial(slave, 115200, "none")
+            settings = termios.tcgetattr(slave)
+            self.assertEqual(settings[0], 0)
+            self.assertEqual(settings[1], 0)
+            self.assertEqual(settings[3], 0)
+            self.assertEqual(settings[2] & termios.CSIZE, termios.CS8)
+            self.assertEqual(settings[2] & termios.PARENB, 0)
+            self.assertEqual(settings[2] & termios.CSTOPB, 0)
+            self.assertTrue(settings[2] & termios.CLOCAL)
+            self.assertTrue(settings[2] & termios.CREAD)
+            self.assertEqual(settings[4], termios.B115200)
+            self.assertEqual(settings[5], termios.B115200)
+            self.assertEqual(settings[6][termios.VMIN], 0)
+            self.assertEqual(settings[6][termios.VTIME], 0)
+            if hasattr(termios, "CRTSCTS"):
+                self.assertEqual(settings[2] & termios.CRTSCTS, 0)
+        finally:
+            if original is not None:
+                termios.tcsetattr(slave, termios.TCSANOW, original)
+            os.close(master)
+            os.close(slave)
+
+    def test_configures_xonxoff_when_explicitly_requested(self):
+        master, slave = pty.openpty()
+        original = None
+        try:
+            original = configure_serial(slave, 115200, "xonxoff")
+            settings = termios.tcgetattr(slave)
+            self.assertEqual(
+                settings[0] & (termios.IXON | termios.IXOFF),
+                termios.IXON | termios.IXOFF,
+            )
+        finally:
+            if original is not None:
+                termios.tcsetattr(slave, termios.TCSANOW, original)
+            os.close(master)
+            os.close(slave)
 
     def test_unknown_baud_is_rejected(self):
         with self.assertRaisesRegex(FrameError, "not exposed"):
