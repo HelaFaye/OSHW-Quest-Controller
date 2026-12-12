@@ -1125,7 +1125,6 @@ mod tests {
         );
     }
 
-    
     #[test]
     fn rejects_beacon_received_on_unexpected_hop_channel_without_state_change() {
         let mut client = AppClient::new([0x3D, 0, 0, 0], [0; 8], [0; 4], 0);
@@ -1158,7 +1157,9 @@ mod tests {
 
         accept[11] = 4;
         let repeated = make_beacon_body(all_channels_map().raw_mask(), 28, 1, 3_000, &accept);
-        let receipt = client.on_beacon(APP_S0_BEACON, &repeated, 7_024, 28).unwrap();
+        let receipt = client
+            .on_beacon(APP_S0_BEACON, &repeated, 7_024, 28)
+            .unwrap();
         assert_eq!(receipt.attached_now, None);
         assert_eq!(client.attachment(), Attachment::Assigned { endpoint: 2 });
         assert_eq!(receipt.answer.prefix, 0x03);
