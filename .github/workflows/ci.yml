@@ -50,3 +50,24 @@ jobs:
           sudo apt-get install --no-install-recommends qemu-system-arm
       - name: Execute portable firmware logic on emulated Cortex-M4
         run: tools/run_mps2_emulator_smoke.sh
+
+  nrf52840-renode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+      - name: Check Renode firmware formatting
+        run: cargo fmt --manifest-path tools/nrf52840-renode/Cargo.toml -- --check
+      - name: Build nRF52840 peripheral smoke firmware
+        run: |
+          cargo build --manifest-path tools/nrf52840-renode/Cargo.toml --release --target thumbv7em-none-eabihf
+          mkdir -p tools/nrf52840-renode/artifacts
+          cp tools/nrf52840-renode/target/thumbv7em-none-eabihf/release/nrf52840-renode-smoke tools/nrf52840-renode/artifacts/nrf52840-renode-smoke.elf
+      - name: Run on pinned Renode nRF52840 model
+        uses: antmicro/renode-test-action@d403aade22d75e0ad91694020c3e20fe0d5142ce
+        with:
+          renode-revision: v1.17.1
+          tests-to-run: tools/nrf52840-renode/nrf52840.robot
+          artifacts-path: artifacts/nrf52840-renode

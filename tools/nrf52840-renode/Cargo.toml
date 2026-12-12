@@ -1,0 +1,15 @@
+[package]
+name = "nrf52840-renode-smoke"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+cortex-m-rt = "=0.7.6"
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+
+[workspace]

@@ -1,0 +1,17 @@
+:name: nRF52840
+:description: Executes the repository's bare-metal peripheral smoke image on Renode's nRF52840 model.
+
+using sysbus
+
+$name?="nRF52840"
+$bin?=@artifacts/nrf52840-renode-smoke.elf
+
+mach create $name
+machine LoadPlatformDescription $ORIGIN/nrf52840.repl
+
+macro reset
+"""
+    sysbus LoadELF $bin
+"""
+runMacro $reset
+showAnalyzer uart0
