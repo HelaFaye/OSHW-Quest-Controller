@@ -3,6 +3,7 @@
 
 use core::panic::PanicInfo;
 
+use cortex_m as _;
 use cortex_m_rt::entry;
 use cortex_m_semihosting::{debug, hprintln};
 use quest_app_link::{

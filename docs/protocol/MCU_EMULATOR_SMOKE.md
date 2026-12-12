@@ -12,7 +12,7 @@ The emulator executes selected public APIs from all three portable crates:
 - `quest-app-link`: channel-map validation, 32-bit timer wrap, software AES-128-CCM encryption/decryption and MIC tamper rejection.
 - `quest-touchplus-re`: 25-byte connection-request parsing, connected-uplink and notification-chunk parsing, and thumbstick record decoding.
 
-The program reports each test group through ARM semihosting and exits QEMU with a success/failure status. Run it locally with Rust target `thumbv7em-none-eabi` and `qemu-system-arm` installed:
+The program reports each test group through ARM semihosting and exits QEMU with a success/failure status. Its test-only runtime enables the Cortex-M single-core critical-section implementation required by semihosted formatted output. Run it locally with Rust target `thumbv7em-none-eabi` and `qemu-system-arm` installed:
 
 ```sh
 rustup target add thumbv7em-none-eabi
