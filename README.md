@@ -38,9 +38,12 @@ cargo check -p quest-app-link --target thumbv7em-none-eabihf
 cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf
 python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
 python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
+tools/run_touchframe_reference_tests.sh
 ```
 
 See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), [Touch Plus static-RE parser](docs/protocol/QUEST3_TOUCHPLUS_STATIC_RE.md), [Touch Plus connected-link audit](docs/research/QUEST3_TOUCHPLUS_LINK_AUDIT.md), [related-project source audit](docs/research/RELATED_PROJECTS_AUDIT.md), [curated source archive index](docs/research/archives/comparable-projects/SOURCE_INDEX.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).
+
+The TouchFrame source simulator and cross-implementation parser check are described in [the cross-conformance note](docs/research/TOUCHFRAME_CROSS_CONFORMANCE.md). The script runs the pinned C simulator at three clock-drift pairs and compares C-generated real-format controller packets with the Rust Touch Plus parser. These are host software tests, not RF or hardware qualification.
 
 ## License
 

@@ -28,6 +28,8 @@ jobs:
         run: cargo test --workspace --all-targets
       - name: Test Linux pose UART sender
         run: python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
+      - name: Test pinned TouchFrame simulator and Rust parser cross-conformance
+        run: tools/run_touchframe_reference_tests.sh
       - name: Check embedded target
         run: cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
       - name: Check APP link embedded target
