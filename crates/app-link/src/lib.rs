@@ -9,8 +9,8 @@
 use aes::Aes128;
 use ccm::{
     aead::{AeadInPlace, KeyInit},
-    consts::{U13, U4, U8},
-    Ccm, Nonce,
+    consts::{U13, U4},
+    Ccm,
 };
 
 pub const APP_S0_BEACON: u8 = 0x04;
@@ -859,7 +859,7 @@ pub fn encrypt_answer(
     let cipher = AppCcm::new_from_slice(key).map_err(|_| CcmError::InvalidKey)?;
     let tag = cipher
         .encrypt_in_place_detached(
-            Nonce::<AppCcm>::from_slice(nonce),
+            ccm::aead::generic_array::GenericArray::from_slice(nonce),
             &app_aad(s0),
             plaintext_in_out,
         )
@@ -1190,7 +1190,7 @@ mod tests {
 
     #[test]
     fn rfc3610_ccm_known_answer_vector_1() {
-        type RfcCcm = Ccm<Aes128, U8, U13>;
+        type RfcCcm = Ccm<Aes128, ccm::consts::U8, U13>;
         let key = [
             0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD,
             0xCE, 0xCF,
@@ -1205,7 +1205,7 @@ mod tests {
         ];
         let cipher = RfcCcm::new_from_slice(&key).unwrap();
         let tag = cipher
-            .encrypt_in_place_detached(Nonce::<RfcCcm>::from_slice(&nonce), &aad, &mut message)
+            .encrypt_in_place_detached(ccm::aead::generic_array::GenericArray::from_slice(&nonce), &aad, &mut message)
             .unwrap();
         assert_eq!(
             message,
