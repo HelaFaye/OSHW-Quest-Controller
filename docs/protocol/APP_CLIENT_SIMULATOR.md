@@ -40,7 +40,7 @@ The host clock in the beacon is 48-bit microseconds. The client stores an extend
 - host 48-bit time advances monotonically (with modular extension across a genuine 48-bit wrap);
 - abs(delta_local - delta_host) <= 50 us + delta_local*50/1,000,000.
 
-A rejected clock sample is counted and ignored, but the beacon still updates hopping and slot timing. After more than 24 missed beacons, the client returns to seek acquisition and clears the clock mapping.
+A rejected clock sample is counted and ignored, but the beacon still updates hopping and slot timing. Host-time translation has a separate caller-configured maximum anchor age and rejects timestamps before the anchor or beyond that age. This prevents a once-valid offset from being used indefinitely after beacon loss. After more than 24 missed beacons, the client returns to seek acquisition and clears the clock mapping.
 
 The 32-bit local microsecond timer is extended to 64 bits. Small out-of-order lookups are returned in the current epoch without moving the high-water mark. A large backwards step is treated as a wrap; a large forward step can be recognized as a late read from the previous epoch.
 

@@ -36,6 +36,7 @@
 - [ ] Select an exact RF module/board and capture module datasheet + layout guide.
 - [ ] Implement SAADC/button/haptic/power state independently of Meta radio code.
 - [x] Build host-simulated APP client state machines: beacon parsing, mask/hop mapping, seek/endpoint attachment, missed slots, invalid hop rejection, duplicate-accept protection and timer/host-clock wrap.
+- [x] Add host-time translation with a configurable maximum beacon-anchor age; reject pre-anchor and stale conversions.
 - [x] Add RFC 3610 CCM known-answer coverage and APP nonce/AAD plus four-byte-MIC round-trip/tamper tests. An APP-specific ciphertext/MIC vector is not published in the cited research and remains unavailable.
 - [ ] Cross-check nRF CCM and AES-ECB/software-CCM implementations against the host reference with hardware known-answer tests.
 - [ ] Implement hardware-timed seek/endpoint TX with fast ramp-up, TIMER compare/PPI, minimum-lead telemetry and late-TX rejection.

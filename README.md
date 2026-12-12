@@ -9,7 +9,7 @@ An open hardware/software research project for a self-tracking controller intend
 The software foundation has two portable, `no_std` Rust crates:
 
 - `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It defines a 54-byte frame, validates length/CRC/numeric fields, and incrementally decodes a byte stream.
-- `quest-app-link`: a host-simulated **APP/Pulsar client** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline, attachment state, response deadlines, and AES-128-CCM framing.
+- `quest-app-link`: a host-simulated **APP/Pulsar client** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline with freshness-bounded conversion, attachment state, response deadlines, and AES-128-CCM framing.
 
 The APP simulator follows Patchvara's public research profile, whose APP-link tests were performed against a left Quest 2 controller on firmware v1.9.2. It is not Touch Pro / Starlet or Quest 3 compatibility evidence, and it is not a hardware radio driver.
 
