@@ -26,6 +26,8 @@ jobs:
         run: python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
       - name: Run unit tests
         run: cargo test --workspace --all-targets
+      - name: Test Linux pose UART sender
+        run: python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
       - name: Check embedded target
         run: cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
       - name: Check APP link embedded target

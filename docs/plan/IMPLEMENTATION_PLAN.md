@@ -28,12 +28,13 @@
 - [x] Add a committed 54-byte golden vector and an independent Python standard-library reference encoder; run the cross-language equality check in CI.
 - [x] Add sequence diagnostics for 8-bit wrap, missing frames, duplicates and out-of-order frames.
 - [x] Add stream resynchronization coverage for fragmented input, noise, dropped bytes and back-to-back frames.
-- [ ] Add a Linux serial sender/diagnostic utility with baud/flow-control configuration and observable write errors.
+- [x] Add a Linux serial sender/diagnostic utility for pre-encoded v1 frames, with baud/flow-control configuration, fixed-frame/CRC validation, bounded nonblocking writes, sequence diagnostics and dry-run mode.
+- [ ] Add a host-side fixture/replay tool using recorded sample frames.
 - [ ] Define MCU receive timestamp capture and sample-age policy.
 - [ ] Specify a Linux CLOCK_MONOTONIC <-> MCU timer clock bridge; do not infer source sample age from MCU receive time alone.
 - [ ] Specify the MCU timer <-> Quest host beacon-time mapping separately, anchored to RADIO ADDRESS events with the on-air preamble correction.
 - [ ] Add a host-side fixture/replay tool using recorded sample frames.
-- [ ] Verify serial link error rate and latency on a physical UART pair.
+- [ ] Verify serial link error rate and latency on a physical UART pair; host CI and dry-run validation are not hardware qualification.
 
 ### M2 — nRF52840 control and radio bench
 - [ ] Select an exact RF module/board and capture module datasheet + layout guide.

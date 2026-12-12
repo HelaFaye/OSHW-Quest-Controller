@@ -8,7 +8,7 @@ An open hardware/software research project for a self-tracking controller intend
 
 The software foundation has three portable, `no_std` Rust crates:
 
-- `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It provides a 54-byte v1 encoder/decoder, CRC validation, stream resynchronization, sequence-loss diagnostics and an independent golden vector.
+- `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It provides a 54-byte v1 encoder/decoder, CRC validation, stream resynchronization, sequence-loss diagnostics and an independent golden vector. `tools/pose_uart_send.py` validates and sends pre-encoded frames with configurable Linux baud/flow control.
 - `quest-app-link`: a host-simulated **Quest 2 APP/Pulsar client profile** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline, attachment state, response deadlines, AES-128-CCM framing and outer answer classification. It is specifically based on Quest 2 firmware v1.9.2.
 - `quest-touchplus-re`: a separate **Quest 3 Touch Plus static-RE parser** for the documented 25-byte connection request, controller uplink envelope, notification chunks, bounded cross-notification fragment reassembly and known input records. It preserves unknown fields and does not implement pairing or RF.
 
@@ -37,6 +37,7 @@ cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
 cargo check -p quest-app-link --target thumbv7em-none-eabihf
 cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf
 python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
+python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
 ```
 
 See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), [Touch Plus static-RE parser](docs/protocol/QUEST3_TOUCHPLUS_STATIC_RE.md), [Touch Plus connected-link audit](docs/research/QUEST3_TOUCHPLUS_LINK_AUDIT.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).

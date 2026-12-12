@@ -39,8 +39,10 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Added `SequenceTracker` with modular u8 wrap handling, gap/missing count, duplicate count and out-of-order count. It uses the half-range rule: forward deltas 1–127 advance the high-water mark.
 - Added tests for sequence wrap, gap, duplicate and out-of-order input.
 - Added a stream-decoder regression test that removes one byte and verifies recovery at the next frame.
+- Added `tools/pose_uart_send.py`: a Linux stdlib-only sender for already-encoded 54-byte frames, with sync/status/finiteness/quaternion/CRC validation, termios baud/flow-control setup, bounded nonblocking writes, optional inter-frame pacing/drain, sequence diagnostics and dry-run mode. It does not create pose frames or implement MCU acknowledgements.
 - Added committed golden bytes at `crates/pose-wire/test-vectors/pose-v1-golden.hex`.
 - Added independent Python reference encoder at `tools/pose_wire_reference.py`; CI checks its output against the committed golden vector.
+- Added stdlib unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics and partial/non-writable fd handling. The tests do not open physical serial hardware.
 - Archived 18 selected TouchFrame source files at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and source blob SHAs.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.

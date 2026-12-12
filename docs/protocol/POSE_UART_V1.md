@@ -69,6 +69,20 @@ The stream decoder accepts arbitrarily fragmented UART input, scans for sync, an
 
 A consumer must only use a pose when the VIO-valid bit is set. FSYNC-lock is separate telemetry and must be interpreted by the tracking policy.
 
+## Linux UART sender utility
+
+`tools/pose_uart_send.py` sends a raw concatenation of fixed 54-byte frames that have already been produced by `quest-pose-wire::encode_frame()`. It deliberately does not implement another pose serializer. Before writing each frame it checks the sync word, exact frame length, reserved status bits, finite scalar values, quaternion magnitude and CRC. It reports sequence gaps, duplicates and out-of-order samples using the same u8 half-range rule as the Rust tracker.
+
+Example (after confirming the target adapter supports the selected rate and wiring):
+
+```sh
+python3 tools/pose_uart_send.py --device /dev/ttyUSB0 --baud 2000000 --flow-control none --input pose-frames.bin
+```
+
+Use `--dry-run --input pose-frames.bin` to validate a capture/file without opening a UART. The default flow-control mode is none; `rtscts` enables hardware flow control when wired, and `xonxoff` is available but may conflict with arbitrary binary payload bytes. `--write-timeout` bounds nonblocking write waits, `--inter-frame-delay-us` optionally paces frames, and `--drain` asks the OS to wait for the transmitter queue to drain (which may block if hardware flow control is stalled).
+
+The reported 8N1 wire-time figure is a theoretical lower bound derived from byte count and configured baud; it is not a measured end-to-end latency. A successful write means bytes were accepted by the host TTY driver, not acknowledged or decoded by the MCU. Physical UART loopback, logic-analyzer timing, dropped-frame rate and the Linux-to-MCU clock bridge remain separate validation work.
+
 ## Clock-domain rule
 
 `timestamp_ns` is in the Linux sender's monotonic clock domain. The nRF52840's TIMER clock is a different domain. Do not subtract one from the other.
