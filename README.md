@@ -6,7 +6,7 @@ An open hardware/software research project for a self-tracking controller intend
 
 ## Current implementation
 
-The software foundation has two portable, `no_std` Rust crates:
+The software foundation has three portable, `no_std` Rust crates:
 
 - `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It provides a 54-byte v1 encoder/decoder, CRC validation, stream resynchronization, sequence-loss diagnostics and an independent golden vector.
 - `quest-app-link`: a host-simulated **Quest 2 APP/Pulsar client profile** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline, attachment state, response deadlines, AES-128-CCM framing and outer answer classification. It is specifically based on Quest 2 firmware v1.9.2.

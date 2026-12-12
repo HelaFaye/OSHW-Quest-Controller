@@ -49,7 +49,7 @@ Two distinct uplink nonce regimes are described:
 
 | Regime | IV | Counter | Status |
 |---|---|---:|---|
-| Negotiation / legacy | `session_nonce << 48 | beacon_timestamp_48`, serialized as the 48-bit beacon timestamp followed by 16-bit session nonce in little-endian nonce byte order | 0 | Static-RE derivation confirmed in the archived audit; timestamp is the start of the beacon period. |
+| Negotiation / legacy | `session_nonce << 48 \| beacon_timestamp_48`, serialized as the 48-bit beacon timestamp followed by 16-bit session nonce in little-endian nonce byte order | 0 | Static-RE derivation confirmed in the archived audit; timestamp is the start of the beacon period. |
 | Steady state | The 8-byte IV supplied by the controller in connection-request bytes 15–22 | Reset at accept, then incremented once per beacon period, including skipped periods | IV source and per-period counter update are source-confirmed; the exact period that counts as counter zero needs one live MIC check. |
 
 The pairing-wrap IV is a separate value and must not be conflated with either connected-link regime. Do not port the Quest 2 APP nonce builder into this profile.
@@ -70,7 +70,7 @@ The documented host sends one 26-byte accept body in the beacon downlink area. T
 |---:|---|
 | 0 | Message type 1 |
 | 1 | Host byte copied from host state; not read by the controller |
-| 2 | `(format << 3) | 2` for accept; low three bits 3 are reject |
+| 2 | `(format << 3) \| 2` for accept; low three bits 3 are reject |
 | 3–10 | Device ID, little-endian; must match the request |
 | 11 | Assigned endpoint/slot S in the range 1–4; zero is a fatal assertion |
 | 12 | Flag selecting the request's nonzero steady IV; zero causes the controller to zero its IV |

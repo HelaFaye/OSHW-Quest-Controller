@@ -48,23 +48,22 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 
 ## Verification
 
-Latest code commit: `3c2e11f884f29d2e31631f981b938c99576ff6fc`.
+Latest verified branch head: `ae4196e0779a5aed43b5c8be8c8ea1340d4e7220`. The Touch Plus reassembly implementation is in `faae9a9ffd8b608e6bd3358844bf36f8c62deb7a`; the later head adds the connected-link audit and documentation only.
 
-GitHub Actions push run [`48912845075`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48912845075) passed:
+GitHub Actions push run [`48916727111` (CI #63)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48916727111) and PR run [`48916731386` (CI #64)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48916731386) both passed:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
-- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 11 Touch Plus RE tests = 52 passed
+- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 17 Touch Plus RE tests = 58 passed
 - `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`
 - `cargo check -p quest-app-link --target thumbv7em-none-eabihf`
 - `cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf`
 
-These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification.
+These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. The Touch Plus test fixtures remain synthetic; the live beacon-length and first steady-counter/MIC gates remain open.
 
 ## Next reproducible steps
 
-1. Verify CI for the Python reference vector and source/docs archive commit.
-2. Review PR #2; it contains the encoder/sequence implementation, source snapshot and profile separation.
+1. Review PR #2; it contains the pose encoder/sequence implementation, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
 3. Use [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) as the byte-level implementation baseline; preserve the beacon LENGTH and first steady-counter boundary as unresolved.
 4. Acquire repeatable over-air captures from an owned controller to settle beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
 5. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
