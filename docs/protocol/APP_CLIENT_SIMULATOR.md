@@ -54,7 +54,18 @@ An unattached client responds in the seek slot:
 
 Accept payload is 01 00 02 + device ID (8) + endpoint (1). Only a matching ID and endpoint 1–4 attach the client. The client then answers in prefix endpoint+1 at offsets 575/875/1175/1475 us. A repeated accept is ignored once attached so an already-joined client cannot be silently reassigned by a duplicate payload.
 
-The implementation only selects the answer prefix/slot and forms the attach request. It does not implement the encrypted notification-report payload.
+The implementation forms the attach request and, after authentication/decryption, classifies answer plaintext into attach request, notification or command reply. Notification classification preserves the seven-byte header and remaining record bytes without interpreting them. The same article identifies the detailed button/stick/touch/IMU record layout as a separate data-format topic, so no record tags, scales or field offsets are guessed here.
+
+## Decrypted answer classification
+
+After CCM authentication succeeds, `parse_decrypted_answer(prefix, plaintext)` classifies the outer payload using the documented rules:
+
+- Prefix `0x01`: 14-byte `00 01` attach request, device ID and controller type.
+- Prefixes `0x02`–`0x05`: endpoint 1–4 must match the prefix.
+- Endpoint answer with bit 6 set in plaintext byte 2: notification, requiring the published seven-byte header; the parser returns the header and opaque trailing record bytes.
+- Endpoint answer with bit 6 clear in plaintext byte 2: command reply, returned as endpoint, command, raw TL status and data.
+
+The notification record structure is not decoded here. The APP-link article explicitly points to a separate data-format write-up for the button/stick/touch/IMU records; until that source or reproducible packet captures are archived, their tags, widths, scales and offsets remain unknown.
 
 ## TX deadlines
 

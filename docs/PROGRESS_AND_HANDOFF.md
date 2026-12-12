@@ -34,26 +34,27 @@ The repository was empty when work began: no commit, tracked files, branches, is
 - GitHub Actions checks for formatting, Clippy, host tests and the embedded `thumbv7em-none-eabihf` target.
 - Added the `quest-app-link` `no_std` crate: APP beacon parser, channel-map validation, hop seed/raw-hop and masked-channel selection, seek-channel cycling, 32-bit timer extension, 48-bit host-clock extension/offset discipline, accept matching, endpoint scheduling, receive windows, and deadline-aware TX compare calculation.
 - Added APP nonce/AAD construction and AES-128-CCM with a four-byte MIC. Verified generic CCM against RFC 3610 Packet Vector #1; APP profile has round-trip and tamper-rejection tests. No APP-specific protocol KAT is claimed because the source does not publish one.
+- Added outer decrypted-answer classification for attach requests, notification headers/opaque records, and command replies. No notification record tags or button/IMU offsets are guessed.
 - Added regressions for unexpected observed hop channel (rejected without state advance), duplicate accept payload (cannot reassign an attached endpoint), and stale/future host-clock conversions (rejected outside the configured anchor-age window).
 
 ## Verification status
 
-Latest code commit: `9fddd087707298b07b37e8d41057790b7d9d429d`.
+Latest code commit: `a4671fb3d87192eb1a914cbae4212d9c20919dd3`.
 
-GitHub Actions push run [`48910605621`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48910605621) passed on the hosted runner:
+GitHub Actions push run [`48910828976`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48910828976) passed on the hosted runner:
 - `cargo fmt --all -- --check`: success.
 - `cargo clippy --workspace --all-targets -- -D warnings`: success.
-- `cargo test --workspace --all-targets`: success; 21 APP client tests and 12 pose-wire tests (33 total).
+- `cargo test --workspace --all-targets`: success; 25 APP client tests and 12 pose-wire tests (37 total).
 - `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`: success.
 - `cargo check -p quest-app-link --target thumbv7em-none-eabihf`: success.
 
-The branch-push run validates this exact code commit. The corresponding PR workflow is being checked separately. This is source/host CI validation plus cross-target compile validation. It is not physical radio timing, RF, CCM peripheral, VIO, or headset compatibility qualification.
+The matching PR workflow for this latest code commit is still running. This is source/host CI validation plus cross-target compile validation. It is not physical radio timing, RF, CCM peripheral, VIO, or headset compatibility qualification.
 
 ## Next steps
 
 1. Add a Linux encoder and shared binary test vectors for the 54-byte pose frame; build UART replay/diagnostic tooling.
 2. Specify and implement a Linux-to-MCU clock bridge with measured UART/capture latency; the MCU-to-host clock translation now has caller-configured beacon-anchor freshness enforcement.
-3. Add APP receive-report parsing separately from the beacon/attachment state machine; do not guess report tags or field offsets beyond captured/source-backed evidence.
+3. Obtain and archive Patchvara's separate APP data-format post or captures for buttons, sticks, touch and IMU; extend the current outer answer classifier only when record tags/field offsets have source or capture support.
 4. Implement a host-side beacon/reply replay harness with randomized clock drift, 48-bit host-wrap, 32-bit timer-wrap, channel-mask and missed-slot fault injection.
 5. Select an exact nRF52840 module/board and bring up RADIO/TIMER/PPI/AES on hardware. Measure the ADDRESS-to-preamble correction, TXEN-to-air delay, CCM sealing latency and TXIDLE-to-RX workaround.
 6. Select exact CM3 and OV9281 module SKUs, archive module schematics and verify the camera path before writing device-tree overlays.

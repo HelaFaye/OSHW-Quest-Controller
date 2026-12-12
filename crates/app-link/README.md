@@ -14,14 +14,15 @@ Implemented:
 - attachment accept matching and endpoint response slot selection;
 - receive-window and deadline-aware TX compare calculation;
 - APP CCM nonce/AAD construction and AES-128-CCM with a four-byte MIC;
-- received-channel consistency and no-reassignment-on-duplicate-accept guards.
+- received-channel consistency and no-reassignment-on-duplicate-accept guards;
+- authenticated plaintext answer classification (attach, notification, command reply), while leaving notification records opaque.
 
-Tests: 21 unit tests, including the published six-slot hopping vector, RFC 3610 CCM Packet Vector #1, APP four-byte-MIC round trip/tamper rejection, timer/host clock wrap, invalid clock sample handling, and attachment/deadline regressions.
+Tests: 25 unit tests, including the published six-slot hopping vector, RFC 3610 CCM Packet Vector #1, APP four-byte-MIC round trip/tamper rejection, timer/host clock wrap, invalid clock sample handling, and attachment/deadline regressions.
 
 Not implemented:
 - nRF52840 RADIO/TIMER/PPI register driver;
 - RF packet capture, oscillator calibration or physical timing validation;
-- APP notification/report serialization;
+- notification record/tag decoding and button/stick/touch/IMU field serialization;
 - full SPL/X25519 pairing;
 - Touch Plus or Touch Pro / Starlet acceptance and report schema.
 
