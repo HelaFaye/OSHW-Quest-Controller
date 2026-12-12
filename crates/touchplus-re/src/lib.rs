@@ -224,7 +224,6 @@ impl<'a> Iterator for NotificationChunkIter<'a> {
     }
 }
 
-
 /// Maximum combined payload length accepted for one reassembled notification.
 ///
 /// Each on-air chunk advertises at most 63 bytes, and TouchFrame's static RE
@@ -315,6 +314,9 @@ impl NotificationReassembler {
                 });
             }
 
+            // Each unfragmented record is independent; never append it to the
+            // payload of a previously completed notification.
+            self.len = 0;
             if let Err(error) = self.append_payload(chunk.payload) {
                 self.reset();
                 return Err(error);
@@ -341,6 +343,7 @@ impl NotificationReassembler {
             }
 
             if chunk.is_last_fragment {
+                self.next_fragment_sequence = 0;
                 return Ok(ReassemblyEvent::Complete {
                     notification_id: self.notification_id,
                     payload: &self.bytes[..self.len],
@@ -377,6 +380,7 @@ impl NotificationReassembler {
 
         if chunk.is_last_fragment {
             self.active = false;
+            self.next_fragment_sequence = 0;
             return Ok(ReassemblyEvent::Complete {
                 notification_id: self.notification_id,
                 payload: &self.bytes[..self.len],
@@ -621,7 +625,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn parses_touchplus_25_byte_request_and_retains_unknown_tail() {
         let mut bytes = [0u8; CONNECT_REQUEST_LEN];
@@ -738,7 +741,6 @@ mod tests {
         assert!(iter.next().is_none());
     }
 
-
     #[test]
     fn reassembles_single_chunk_notification() {
         let mut reassembler = NotificationReassembler::new();
@@ -747,6 +749,13 @@ mod tests {
             Ok(ReassemblyEvent::Complete {
                 notification_id: 2,
                 payload: &[0xAA, 0xBB],
+            })
+        );
+        assert_eq!(
+            reassembler.push(chunk(3, 0, true, true, &[0xCC])),
+            Ok(ReassemblyEvent::Complete {
+                notification_id: 3,
+                payload: &[0xCC],
             })
         );
         assert!(!reassembler.is_pending());
