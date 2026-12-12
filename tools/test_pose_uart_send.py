@@ -9,6 +9,7 @@ import tempfile
 import termios
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
 
 try:
     from .pose_uart_send import (
@@ -215,6 +216,33 @@ class PoseUartSenderTests(unittest.TestCase):
         finally:
             os.close(master)
             os.close(slave)
+
+
+    def test_inter_frame_delay_runs_only_between_frames(self):
+        first = encode_sample()
+        second = bytearray(first)
+        second[2] = 8
+        second = with_updated_crc(second)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "frames.bin")
+            with open(path, "wb") as stream:
+                stream.write(first + second)
+
+            with patch("time.sleep") as sleep:
+                with redirect_stdout(io.StringIO()):
+                    status = main(
+                        [
+                            "--dry-run",
+                            "--input",
+                            path,
+                            "--inter-frame-delay-us",
+                            "500",
+                        ]
+                    )
+
+        self.assertEqual(status, 0)
+        sleep.assert_called_once_with(0.0005)
 
     def test_unknown_baud_is_rejected(self):
         with self.assertRaisesRegex(FrameError, "not exposed"):

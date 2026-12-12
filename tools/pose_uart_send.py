@@ -317,12 +317,14 @@ def main(argv=None) -> int:
             )
 
         input_stream, close_input = open_input(args.input)
+        first_frame = True
         for frame in iter_frames(input_stream):
+            if not first_frame and args.inter_frame_delay_us:
+                time.sleep(args.inter_frame_delay_us / 1_000_000)
             if serial_fd is not None:
                 write_all(serial_fd, frame, args.write_timeout)
             stats.record(frame)
-            if args.inter_frame_delay_us:
-                time.sleep(args.inter_frame_delay_us / 1_000_000)
+            first_frame = False
 
         if stats.frames == 0:
             raise FrameError("input contained no complete pose-v1 frames")
