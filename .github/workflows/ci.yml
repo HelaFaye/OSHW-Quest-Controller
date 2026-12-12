@@ -52,7 +52,7 @@ jobs:
         run: tools/run_mps2_emulator_smoke.sh
 
   nrf52840-renode:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
