@@ -45,6 +45,8 @@ The pinned protocol notes say the host implementation is built offline but that 
 
 This is the highest-value source for a future Touch Plus host: radio scheduling, state-machine boundaries, queue/recovery design, simulation strategy, fake-dongle tests and SteamVR camera integration. Its pairing and CCM details should remain a separate Touch Plus profile and must not be copied into the Quest 2 APP profile or presumed to cover Touch Pro / Starlet. The Steam Frame external-camera strategy is a tracking alternative, not a substitute for the project's intended onboard VIO.
 
+The selected archived C implementation is now part of CI: the upstream two-node simulator passes at three clock-drift pairs, and real-format request/notification bytes emitted by `ctrl_core` are parsed by `quest-touchplus-re`. The cross-check is a source-to-source test of the fake-controller core, not a real controller capture or physical Quest pairing result. See [the test methodology](TOUCHFRAME_CROSS_CONFORMANCE.md).
+
 ## 2. QuestPad — older-generation nRF52840 host
 
 **Pinned source:** [Jakey-Jakey/questpad at 0a96a24c090062473bf5e2ae12a30301fea792fa](https://github.com/Jakey-Jakey/questpad/commit/0a96a24c090062473bf5e2ae12a30301fea792fa), committed 2026-10-16.  

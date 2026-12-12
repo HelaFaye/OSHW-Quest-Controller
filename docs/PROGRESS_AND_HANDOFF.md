@@ -1,9 +1,9 @@
 # Progress and next-engineer handoff
 
-**Date:** 2026-12-11  
+**Date:** 2026-12-12  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
-**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, and connected-link evidence audit.
+**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, connected-link evidence audit, and cross-implementation conformance against the pinned TouchFrame C fake-controller core.
 
 ## Repository baseline
 
@@ -60,6 +60,9 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 - Added independent Python reference encoder at `tools/pose_wire_reference.py`; CI checks its output against the committed golden vector.
 - Added 15 standard-library unit tests for the Linux sender's frame validation, stream boundaries, sequence diagnostics, partial/non-writable fd handling, CLI argument validation, dry-run summary, CLI-to-pseudo-terminal binary transfer, raw 8N1/XON-XOFF termios setup and inter-frame pacing. These tests do not open physical serial hardware.
 - Archived 18 selected TouchFrame research documents at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and document blob SHAs. A further 67 unmodified TouchFrame implementation files (radio host, simulator/tests, SteamVR backend and LED phase code) are archived under `docs/research/archives/touchframe-74ae0a6/implementation/`.
+- Added `tools/touchframe_controller_fixture.c`, which drives the archived `ctrl_core` in real-format mode to produce a 25-byte request and a slot-1 notification uplink. The generator uses TouchFrame's own CCM output and verifies/decrypts it before emitting the fixture.
+- Added `crates/touchplus-re/examples/check_touchframe_fixture.rs` to parse the C-generated packets with the separate Rust parser and assert the connection-request fields and seven documented notification IDs / payload values.
+- Added `tools/run_touchframe_reference_tests.sh` and CI coverage for the archived two-node simulator at `+15/-15`, `0/0`, and `+100/-100 ppm`, followed by C-to-Rust request/uplink cross-conformance. See `research/TOUCHFRAME_CROSS_CONFORMANCE.md`.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
 - Added `NotificationReassembler`: one fixed-buffer instance per controller slot; same-ID, sequential 3-bit fragment checks; 63-byte aggregate limit; unfragmented support; fail-closed clearing on broken, interrupted, oversized or exhausted chains. Completed records are borrowed from the reassembler buffer and must be consumed before its next mutation.
@@ -68,20 +71,21 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 
 ## Verification
 
-Latest verified implementation commit: `837e50194a41549775f0c4b0973422e75eb0878c`.
+Latest verified code commit: `adf71ba00194e1bd6de63dd5a45d214e683d7e32`. The subsequent handoff/plan refresh is documentation-only.
 
-GitHub Actions push run [`48918096519` (CI #87)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48918096519) and PR run [`48918101208` (CI #88)](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48918101208) both passed every step:
+GitHub Actions push run [`49002385093`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49002385093) and PR run [`49002389195`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49002389195) on the verified code commit both passed every step. The earlier runs listed above are retained in PR history. The current passing workflow includes:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
 - `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 18 Touch Plus RE tests = 59 Rust tests passed
 - `python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'`: 15 sender tests passed, including dry-run summary, full CLI-to-PTY byte transfer, 8N1/XON-XOFF termios setup and inter-frame pacing
+- `tools/run_touchframe_reference_tests.sh`: archived TouchFrame simulator passed at all three clock-drift pairs; C-generated real-format request and CCM-authenticated notification uplink passed the Rust parser cross-check
 - `cargo check` for `quest-pose-wire`, `quest-app-link` and `quest-touchplus-re` on `thumbv7em-none-eabihf`
 
-The Touch Plus header/reassembly fixtures are synthetic and derived from pinned static-RE notes. The Linux sender's termios behavior and CLI byte transfer are exercised through pseudo-terminals only; the tests do not exercise a physical UART adapter. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
+The Touch Plus parser now has two layers of host evidence: synthetic chunk fixtures and a cross-implementation check against real-format bytes emitted by the pinned TouchFrame C fake-controller core. The notification values are generated and deterministic; the source-to-source check is not a live capture or independent proof of the protocol's on-air fields. The archived two-node simulator remains a software radio/crypto model. The Linux sender's termios behavior and CLI byte transfer are exercised through pseudo-terminals only; the tests do not exercise a physical UART adapter. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
 ## Next reproducible steps
 
-1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
+1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, selected TouchFrame source archive, bounded notification reassembly, connected-link audit, C simulator CI and C-to-Rust parser conformance. It remains an open draft.
 2. Use `tools/pose_uart_send.py --dry-run --input pose-frames.bin` to validate concatenated pre-encoded frames; then test on a correctly wired UART pair with documented baud and flow-control settings. Capture logic-analyzer data and record dropped-frame/error results.
 3. Define a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge and receive-sample age policy. Never subtract timestamps from different clock domains without an offset/rate model.
 4. Acquire repeatable over-air captures from an owned controller to settle Touch Plus beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.

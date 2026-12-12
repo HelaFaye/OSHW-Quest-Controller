@@ -55,7 +55,7 @@
 - [x] Implement a separately typed, partial Quest 3 Touch Plus static-RE parser for the 25-byte request, connected uplink envelope, notification chunks and documented input records. Unknown fields remain opaque; tests use synthetic fixtures derived from the pinned RE, not captured RF.
 - [ ] Implement Touch Plus beacon parsing, negotiation/steady-state crypto and downlink TL host only after field/layout ambiguities are resolved and independent known-answer captures are available.
 - [x] Implement allocation-free Touch Plus notification reassembly across controller notifications, with per-slot state, fragment-ID/sequence checks, 63-byte aggregate bound and fail-closed recovery.
-- [ ] Cross-check TouchFrame's archived C fake-controller real-format connection request and CCM-authenticated notification uplink against the separate Rust Touch Plus parser; run the archived two-node simulator at three clock-drift pairs in CI. See [the cross-conformance note](../research/TOUCHFRAME_CROSS_CONFORMANCE.md).
+- [x] Cross-check TouchFrame's archived C fake-controller real-format connection request and CCM-authenticated notification uplink against the separate Rust Touch Plus parser; run the archived two-node simulator at three clock-drift pairs in CI. See [the cross-conformance note](../research/TOUCHFRAME_CROSS_CONFORMANCE.md).
 - [ ] Validate Quest 3 Touch Plus against an owned headset/controller and repeatable over-air captures; the current parser is static-RE only.
 - [ ] Treat Touch Pro / Starlet pairing, report schema and tracking transport as a third independent research milestone.
 - [ ] Record timing histograms with a logic analyzer or RF test fixture.
