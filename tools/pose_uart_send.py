@@ -294,8 +294,10 @@ def main(argv=None) -> int:
         parser.error("--device is required unless --dry-run is used")
     if args.dry_run and args.drain:
         parser.error("--drain requires a real UART device")
-    if args.write_timeout <= 0:
-        parser.error("--write-timeout must be greater than zero")
+    if args.baud <= 0:
+        parser.error("--baud must be greater than zero")
+    if not math.isfinite(args.write_timeout) or args.write_timeout <= 0:
+        parser.error("--write-timeout must be finite and greater than zero")
     if args.inter_frame_delay_us < 0:
         parser.error("--inter-frame-delay-us cannot be negative")
 

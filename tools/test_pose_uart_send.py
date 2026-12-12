@@ -4,6 +4,7 @@ import io
 import math
 import struct
 import unittest
+from contextlib import redirect_stderr
 
 try:
     from .pose_uart_send import (
@@ -11,6 +12,7 @@ try:
         SequenceDiagnostics,
         baud_constant,
         iter_frames,
+        main,
         validate_frame,
         write_all,
     )
@@ -118,6 +120,12 @@ class PoseUartSenderTests(unittest.TestCase):
     def test_unknown_baud_is_rejected(self):
         with self.assertRaisesRegex(FrameError, "not exposed"):
             baud_constant(123_457)
+
+    def test_cli_rejects_nonpositive_baud_before_opening_a_device(self):
+        with redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as raised:
+                main(["--dry-run", "--baud", "0"])
+        self.assertEqual(raised.exception.code, 2)
 
 
 if __name__ == "__main__":
