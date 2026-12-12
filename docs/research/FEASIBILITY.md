@@ -82,3 +82,24 @@ No schematic/PCB should be released until the following are closed:
 3. Use the nRF52840 for a radio feasibility prototype; do not add the RK3566 just to meet the 2 Mbit/s radio deadline.
 4. Retain the RK3566 only as a VIO-compute hypothesis until real-time and energy benchmarks pass.
 5. Defer the PCB BOM and pin-accurate KiCad design until module-level electrical facts are verified.
+
+
+## 8. Diary of a Wimpy Researcher SPL/APP research changes the radio implementation plan
+
+**Status: strong independent implementation evidence for the Quest 2 Touch protocol; target-family support still unverified.**
+
+Patchvara's SPL article (2026-02-16, updated 2026-11-29) and companion APP-link and timing articles (2026-11-27 and 2026-12-04) provide much more than a generic radio capability assertion. The author describes a working nRF52840 PCA10059 dongle that can operate as host or client, and documents a 2 ms beacon link, 350 µs seek slot, 37-channel hopping, AES-CCM, timer/PPI scheduled TX, clock re-anchoring, and observed radio-state pitfalls. See [PULSAR_IMPLEMENTATION_NOTES.md](PULSAR_IMPLEMENTATION_NOTES.md) and source records S-11 through S-14.
+
+**Scope limitation:** the APP-link article explicitly states its tests were made against a left Quest 2 controller running firmware v1.9.2. The Quest 3 teardown is a separate 2024 controller hardware investigation. These sources do not prove Touch Pro / Starlet pairing, controller type acceptance, Horizon OS gating, or the Quest 3 pose transport.
+
+Key implementation corrections:
+- Pairing uses SPL on 2426 MHz, but the APP link then hops over 37 channels and intentionally skips 2426 MHz. Do not model APP as fixed-channel 2426 MHz traffic.
+- The `0x11 PairingData` wire body is reported as 8-byte IV plus 24-byte encrypted data. This is distinct from the `0x14 WriteAESKey` command. The complete decrypted 24-byte payload remains insufficiently specified by the post.
+- The APP beacon carries a 40-bit channel map, raw hop index, 16-bit sync interval and 48-bit host system time.
+- The nRF can fit seek-slot crypto using the AES-ECB peripheral as the block cipher with software CCM bookkeeping; full seal is reported at approximately 60–110 µs. The nRF52840 CCM peripheral is another option, but its timing must be benchmarked on our implementation.
+- Radio deadlines must use hardware timer/PPI scheduling and late-TX rejection, not interrupt-driven best-effort sends.
+- RADIO ADDRESS timestamps are 24 µs after preamble start at 2 Mbit/s; all protocol timing must normalize to the on-air start.
+- The nRF local timer must be extended over wrap and mapped to the Quest host time carried by each beacon. Never compare Linux `CLOCK_MONOTONIC`, MCU-local time, and Quest host time without explicit conversion.
+- The nRF radio must transition out of TXIDLE before the next RXEN; add a targeted regression/bench test.
+
+The proposed SoM is not justified by radio timing. The nRF52840 remains the intended radio/control client; the RK3566 remains a VIO compute hypothesis. The VIO pipeline needs a Linux-to-MCU clock mapping in addition to the MCU-to-Quest-host mapping before its pose timestamps can safely populate host-time controller reports.

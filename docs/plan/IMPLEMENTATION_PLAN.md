@@ -27,14 +27,20 @@
 - [ ] Add a Linux encoder that emits the same 54-byte format.
 - [ ] Add serial framing tests with fragmented reads, dropped bytes, noise and sequence wrap.
 - [ ] Define MCU receive timestamp capture and sample-age policy.
+- [ ] Specify a Linux CLOCK_MONOTONIC <-> MCU timer clock bridge; do not infer source sample age from MCU receive time alone.
+- [ ] Specify the MCU timer <-> Quest host beacon-time mapping separately, anchored to RADIO ADDRESS events with the on-air preamble correction.
 - [ ] Add a host-side fixture/replay tool using recorded sample frames.
 - [ ] Verify serial link error rate and latency on a physical UART pair.
 
 ### M2 — nRF52840 control and radio bench
 - [ ] Select an exact RF module/board and capture module datasheet + layout guide.
 - [ ] Implement SAADC/button/haptic/power state independently of Meta radio code.
-- [ ] Build a radio-only test harness to verify channel tuning, 2 Mbit/s mode, address filtering, CRC and PPI timing on hardware.
-- [ ] Validate hardware CCM configuration against Nordic's product specification using known test vectors.
+- [ ] Build host-simulated APP client state machines first: beacons, mask/hop mapping, seek/endpoint attachment, missed slots, re-attach and clock wrap.
+- [ ] Add known-answer CCM vectors and test both nRF CCM and AES-ECB/software-CCM implementations against the source-reported nonce/AAD/MIC parameters.
+- [ ] Implement hardware-timed seek/endpoint TX with fast ramp-up, TIMER compare/PPI, minimum-lead telemetry and late-TX rejection.
+- [ ] Explicitly handle RADIO TXIDLE -> DISABLED -> RX and add a regression test for post-TX beacon reception.
+- [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.
+- [ ] Keep Quest 2 firmware v1.9.2 as a separate reference profile; do not mark Quest 3 Touch Plus or Touch Pro compatible from this test fixture.
 - [ ] Record timing histograms with a logic analyzer or RF test fixture.
 
 ### M3 — camera/IMU acquisition

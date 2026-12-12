@@ -15,6 +15,13 @@ Research retrieval date: **2026-12-11**. The URLs below are the source records u
 | S-09 | [Radxa CM3 hardware interface description](https://docs.radxa.com/en/som/cm/cm3/hardware-design/hardware-interface) | Current online hardware document, checked 2026-12-11 | Connector-specific CM3 Camera 1 / Camera 2 signal mapping. |
 | S-10 | [Radxa CM3 product page](https://radxa.com/products/compute-module/cm3/) | Current product page, checked 2026-12-11 | RK3566 platform capabilities and advertised SKU options. |
 
+| S-11 | [Decoding the Oculus Controller: A Deep Dive into its Proprietary Protocol](https://diary-of-a-wimpy-researcher.org/posts/decoding-the-oculus-controller-protocol/) | Posted 2026-02-16, updated 2026-11-29; checked 2026-12-11 | Patchvara's SPL discovery and X25519 pairing write-up; the page states CC BY 4.0. |
+| S-12 | [After the Handshake: How an Oculus Controller Actually Talks to the Headset](https://diary-of-a-wimpy-researcher.org/posts/oculus-app-link-after-the-handshake/) | Posted 2026-11-27; checked 2026-12-11 | APP beacon, slot, hop, encryption and command details. Explicit test scope: left Quest 2 controller firmware v1.9.2. CC BY 4.0. |
+| S-13 | [350 Microseconds: Racing the Clock on an nRF52840](https://diary-of-a-wimpy-researcher.org/posts/oculus-app-link-350-microseconds/) | Posted 2026-12-04; checked 2026-12-11 | nRF52 seek-slot timing, AES-ECB/software-CCM, TIMER/PPI, clock mapping and TXIDLE/RX findings. CC BY 4.0. |
+| S-14 | [Inside the Oculus3 Controller: A Closer Look](https://diary-of-a-wimpy-researcher.org/posts/oculus3-inside-the-controller/) | Posted 2024-09-27, updated 2026-11-29; checked 2026-12-11 | Quest 3 Touch teardown reporting nRF52820 and ATSAMD21G; distinct from Touch Pro proof. CC BY 4.0. |
+
+See [PULSAR_IMPLEMENTATION_NOTES.md](PULSAR_IMPLEMENTATION_NOTES.md) and [ARCHIVED_SOURCE_EXTRACTS_PATCHVARA.md](archives/ARCHIVED_SOURCE_EXTRACTS_PATCHVARA.md) for the structured source extracts, limitations, attribution and reuse notes.
+
 ## Provenance and archival policy
 
 - This committed table is the immutable source index for the initial review. When a source changes, add a new dated row or a revision note; do not silently rewrite an earlier conclusion.

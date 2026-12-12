@@ -12,7 +12,8 @@ The repository was empty when work began: no commit, tracked files, branches, is
 ## Findings incorporated
 
 - The nRF52840 supports Nordic proprietary 2 Mbit/s radio mode and has dedicated CCM/PPI hardware. A separate Linux SoM is not required merely to meet the radio PHY and slot timing.
-- QuestPad demonstrates a host-side nRF52840 implementation for Quest 1 Touch controllers; its README marks Quest 3 / 3S Touch Plus untested. This is a reference, not proof of Touch Pro compatibility.
+- QuestPad demonstrates an nRF52840 host-side implementation for Quest 1 Touch controllers; its README marks Quest 3 / 3S Touch Plus untested.
+- Patchvara's SPL/APP/timing series now provides a deeper independent implementation reference, including an nRF52840 client and host, but its APP/timing tests explicitly target a left Quest 2 controller on firmware v1.9.2. It is not Touch Pro evidence. See `docs/research/PULSAR_IMPLEMENTATION_NOTES.md`.
 - The public 40C3 Magnetar abstract identifies separate beacon and Pulsar protocols for Quest 3/3S controller communication. This does not validate the supplied Touch Pro pairing, GkSync, Wi-Fi Direct or pose schema claims.
 - The OV9281 bare-sensor brief specifies a 1.2 V core rail; the handoff's proposed 1.5 V core rail is not accepted.
 - Radxa CM3 Camera 1 exposes I²C0; Camera 2 exposes I²C2. The handoff's Camera 1 mapping must be corrected before schematic work.
@@ -22,6 +23,8 @@ The repository was empty when work began: no commit, tracked files, branches, is
 ## Implemented in this branch
 
 - Root Rust workspace and `quest-pose-wire` `no_std` crate.
+- Reviewed Patchvara's SPL, APP-link, timing and separate Quest 3 Touch teardown articles. Added linked source records and an attributed partial source extract under `docs/research/archives/`.
+- Identified that the nRF client needs a Quest-host-time clock map anchored to beacons, and the CM3 VIO timestamps need a separate Linux-to-MCU clock map.
 - Explicit 54-byte v1 decoder with byte-order independent field reads.
 - CRC-16/CCITT-FALSE validation.
 - Reserved-status, non-finite numeric and degenerate-quaternion rejection.
@@ -40,8 +43,10 @@ GitHub Actions run `48908002701` (push, commit `3eb6a7916b1036aab9e83c6b02637bfa
 2. Add an encoder and shared test vectors for the Linux side; do not duplicate the wire-layout constants manually.
 3. Add UART replay/diagnostic tooling and explicit frame sequence/freshness policy.
 4. Select exact CM3 and OV9281 module SKUs, archive datasheet metadata and module schematics, then verify the camera path before writing device-tree overlays.
-5. Bring up the nRF52840 radio independently with safe laboratory fixtures. Treat the actual Touch Pro link profile as a separate research milestone.
-6. Continue updating this handoff with commit IDs and real verification results.
+5. Implement host-simulated APP client logic and timing before RF; then bring up nRF52840 timer/PPI/AES/RADIO behavior with safe laboratory fixtures.
+6. Design the Linux-to-MCU and MCU-to-Quest-host clock bridges before using VIO timestamps in controller reports.
+7. Treat actual Touch Pro pairing, report schema, and compatibility as a separate research milestone; the Patchvara APP/timing articles are Quest 2 v1.9.2 tests.
+8. Continue updating this handoff with commit IDs and real verification results.
 
 ## Explicit non-claims
 
