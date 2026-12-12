@@ -5,9 +5,10 @@ import math
 import os
 import pty
 import struct
+import tempfile
 import termios
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 
 try:
     from .pose_uart_send import (
@@ -163,6 +164,55 @@ class PoseUartSenderTests(unittest.TestCase):
         finally:
             if original is not None:
                 termios.tcsetattr(slave, termios.TCSANOW, original)
+            os.close(master)
+            os.close(slave)
+
+
+    def test_dry_run_cli_validates_a_golden_frame_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "frames.bin")
+            with open(path, "wb") as stream:
+                stream.write(encode_sample())
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                status = main(["--dry-run", "--input", path, "--baud", "2000000"])
+
+        self.assertEqual(status, 0)
+        self.assertIn("validated_frames=1 bytes=54", output.getvalue())
+        self.assertIn("first_seq=7 last_seq=7", output.getvalue())
+        self.assertIn("theoretical_8n1_wire_ms=0.270", output.getvalue())
+
+    def test_cli_writes_a_validated_frame_to_a_linux_pseudoterminal(self):
+        master, slave = pty.openpty()
+        try:
+            device = os.ttyname(slave)
+            with tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "frames.bin")
+                expected = encode_sample()
+                with open(path, "wb") as stream:
+                    stream.write(expected)
+
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    status = main(
+                        [
+                            "--device",
+                            device,
+                            "--baud",
+                            "115200",
+                            "--input",
+                            path,
+                        ]
+                    )
+
+            self.assertEqual(status, 0, output.getvalue())
+            received = bytearray()
+            while len(received) < FRAME_LEN:
+                received.extend(os.read(master, FRAME_LEN - len(received)))
+            self.assertEqual(bytes(received), expected)
+            self.assertIn("submitted_frames=1 bytes=54", output.getvalue())
+        finally:
             os.close(master)
             os.close(slave)
 
