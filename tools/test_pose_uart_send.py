@@ -26,6 +26,7 @@ except ImportError:
         FrameError,
         SequenceDiagnostics,
         baud_constant,
+        configure_serial,
         iter_frames,
         main,
         validate_frame,
