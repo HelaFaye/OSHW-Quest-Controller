@@ -12,7 +12,7 @@ Implemented:
 - known input records for battery, raw IMU, thumbstick, trigger/grip, buttons, state, touch/proximity, index trigger pressure and index curl;
 - unknown notification IDs and unknown raw bytes remain opaque.
 
-Tests: 17 host unit tests for request layout, validation, uplink slots, notification chunk parsing/errors, documented input records and signed 12-bit index-curl fields.
+Tests: 18 host unit tests for request layout, validation, uplink slots, notification chunk parsing/errors, documented input records and signed 12-bit index-curl fields.
 
 Not implemented:
 - RF framing, hopping, beacon scheduling, SPL/X25519 pairing or CCM;

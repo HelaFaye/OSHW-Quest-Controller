@@ -64,11 +64,11 @@ These are hosted source/host tests and cross-target compile checks, not physical
 ## Next reproducible steps
 
 1. Review PR #2; it contains the pose encoder/sequence implementation, Touch Plus source snapshot, bounded notification reassembly and connected-link audit. It remains an open draft.
-3. Use [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) as the byte-level implementation baseline; preserve the beacon LENGTH and first steady-counter boundary as unresolved.
-4. Acquire repeatable over-air captures from an owned controller to settle beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
-5. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
-6. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
-7. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
+2. Use [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) as the byte-level implementation baseline; preserve the beacon LENGTH and first steady-counter boundary as unresolved.
+3. Acquire repeatable over-air captures from an owned controller to settle beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
+4. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
+5. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
+6. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
 
 ## Explicit non-claims
 

@@ -300,8 +300,9 @@ impl NotificationReassembler {
     /// Consume one parsed chunk from this controller's notification stream.
     ///
     /// An unfragmented chunk is returned immediately. A fragmented chain
-    /// returns Pending until its final chunk arrives. Malformed or interrupted
-    /// chains are discarded and reported as errors.
+    /// returns Pending until its final chunk arrives; Pending means the caller
+    /// must stop parsing this controller packet and resume on its next uplink.
+    /// Malformed or interrupted chains are discarded and reported as errors.
     pub fn push<'a>(
         &'a mut self,
         chunk: NotificationChunk<'_>,
@@ -784,6 +785,32 @@ mod tests {
             }
         );
         assert!(!reassembler.is_pending());
+    }
+
+    #[test]
+    fn reassembles_wire_encoded_chunks_across_controller_packets() {
+        let first_packet = [0x77, 0x00, 0xAA, 0xBB, 0xCC];
+        let second_packet = [0x57, 0x90, 0xDD, 0xEE];
+        let mut reassembler = NotificationReassembler::new();
+
+        let mut first_chunks = NotificationChunkIter::new(&first_packet);
+        let first = first_chunks.next().unwrap().unwrap();
+        assert!(first_chunks.next().is_none());
+        assert_eq!(
+            reassembler.push(first),
+            Ok(ReassemblyEvent::Pending)
+        );
+
+        let mut second_chunks = NotificationChunkIter::new(&second_packet);
+        let second = second_chunks.next().unwrap().unwrap();
+        assert!(second_chunks.next().is_none());
+        assert_eq!(
+            reassembler.push(second),
+            Ok(ReassemblyEvent::Complete {
+                notification_id: 0x17,
+                payload: &[0xAA, 0xBB, 0xCC, 0xDD, 0xEE],
+            })
+        );
     }
 
     #[test]

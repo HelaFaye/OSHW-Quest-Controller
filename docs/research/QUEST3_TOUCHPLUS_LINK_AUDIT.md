@@ -34,7 +34,7 @@ The pinned RE review marks the connected-link TL header as confirmed on both sid
 - Flags bits 0–3 are the 4-bit transaction sequence; bit 4 is read (1) versus write (0); bit 5 is the response error flag; bit 6 identifies a notification; bit 7 is unused.
 - Notification TL messages use register 0 and carry the notification chunk stream parsed by `quest-touchplus-re`.
 
-The new `NotificationReassembler` handles the notification chunk fragmentation rule separately from the TL envelope. Keep its state per controller slot. It is not a TL framing or radio decoder.
+The new `NotificationReassembler` handles the notification chunk fragmentation rule separately from the TL envelope. Keep its state per controller slot. A `Pending` result means the current controller uplink's chunk iteration must stop; continue with the next uplink from that slot. It is not a TL framing or radio decoder.
 
 ## 3. Connected-link CCM and nonce regimes
 
