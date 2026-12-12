@@ -554,6 +554,101 @@ impl AttachRequest {
     }
 }
 
+/// High-level answer classification supported by the published APP-link
+/// article. Notification record contents remain opaque until their separate
+/// data-format research is incorporated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DecryptedAnswer<'a> {
+    AttachRequest {
+        device_id: [u8; DEVICE_ID_LEN],
+        controller_type: [u8; 4],
+    },
+    Notifications {
+        endpoint: u8,
+        header: [u8; 7],
+        records: &'a [u8],
+    },
+    CommandReply {
+        endpoint: u8,
+        command: u8,
+        tl_status: u8,
+        data: &'a [u8],
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnswerParseError {
+    UnknownPrefix,
+    TooShort,
+    InvalidAttachHeader,
+    EndpointMismatch { expected: u8, observed: u8 },
+}
+
+/// Classify one already-authenticated/decrypted answer using its radio prefix.
+///
+/// Prefix 0x01 carries a 14-byte attach request. Prefixes 0x02–0x05 identify
+/// endpoints 1–4. The published APP-link article defines a notification as a
+/// seven-byte header followed by records, selected by bit 6 of header byte 2;
+/// those fields and records are returned without interpretation.
+pub fn parse_decrypted_answer(
+    prefix: u8,
+    plaintext: &[u8],
+) -> Result<DecryptedAnswer<'_>, AnswerParseError> {
+    match prefix {
+        0x01 => {
+            if plaintext.len() != 14 {
+                return Err(AnswerParseError::TooShort);
+            }
+            if plaintext[0..2] != [0x00, 0x01] {
+                return Err(AnswerParseError::InvalidAttachHeader);
+            }
+            let mut device_id = [0u8; DEVICE_ID_LEN];
+            device_id.copy_from_slice(&plaintext[2..10]);
+            let mut controller_type = [0u8; 4];
+            controller_type.copy_from_slice(&plaintext[10..14]);
+            Ok(DecryptedAnswer::AttachRequest {
+                device_id,
+                controller_type,
+            })
+        }
+        0x02..=0x05 => {
+            if plaintext.len() < 3 {
+                return Err(AnswerParseError::TooShort);
+            }
+            let expected_endpoint = prefix - 1;
+            let endpoint = plaintext[0];
+            if endpoint != expected_endpoint {
+                return Err(AnswerParseError::EndpointMismatch {
+                    expected: expected_endpoint,
+                    observed: endpoint,
+                });
+            }
+
+            let flags = plaintext[2];
+            if flags & 0x40 != 0 {
+                if plaintext.len() < 7 {
+                    return Err(AnswerParseError::TooShort);
+                }
+                let mut header = [0u8; 7];
+                header.copy_from_slice(&plaintext[..7]);
+                Ok(DecryptedAnswer::Notifications {
+                    endpoint,
+                    header,
+                    records: &plaintext[7..],
+                })
+            } else {
+                Ok(DecryptedAnswer::CommandReply {
+                    endpoint,
+                    command: plaintext[1],
+                    tl_status: flags,
+                    data: &plaintext[3..],
+                })
+            }
+        }
+        _ => Err(AnswerParseError::UnknownPrefix),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClientError {
     Beacon(BeaconError),
@@ -1031,6 +1126,71 @@ mod tests {
         assert_eq!(
             Beacon::parse(APP_S0_BEACON, &body[..25]),
             Err(BeaconError::BodyTooShort)
+        );
+    }
+
+    #[test]
+    fn classifies_attach_request_answer() {
+        let mut plaintext = [0u8; 14];
+        plaintext[..2].copy_from_slice(&[0x00, 0x01]);
+        plaintext[2..10].copy_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]);
+        plaintext[10..14].copy_from_slice(&[0x01, 0x11, 0x01, 0x13]);
+        assert_eq!(
+            parse_decrypted_answer(0x01, &plaintext).unwrap(),
+            DecryptedAnswer::AttachRequest {
+                device_id: [1, 2, 3, 4, 5, 6, 7, 8],
+                controller_type: [0x01, 0x11, 0x01, 0x13],
+            }
+        );
+    }
+
+    #[test]
+    fn classifies_notification_and_preserves_opaque_records() {
+        let plaintext = [1, 0x01, 0x40, 0xAA, 0xBB, 0xCC, 0xDD, 0x05, 0x01];
+        assert_eq!(
+            parse_decrypted_answer(0x02, &plaintext).unwrap(),
+            DecryptedAnswer::Notifications {
+                endpoint: 1,
+                header: [1, 0x01, 0x40, 0xAA, 0xBB, 0xCC, 0xDD],
+                records: &[0x05, 0x01],
+            }
+        );
+    }
+
+    #[test]
+    fn classifies_command_reply_without_interpreting_status() {
+        let plaintext = [2, 0x24, 0x03, 0x12, 0x34];
+        assert_eq!(
+            parse_decrypted_answer(0x03, &plaintext).unwrap(),
+            DecryptedAnswer::CommandReply {
+                endpoint: 2,
+                command: 0x24,
+                tl_status: 0x03,
+                data: &[0x12, 0x34],
+            }
+        );
+    }
+
+    #[test]
+    fn answer_parser_rejects_wrong_prefix_short_headers_and_endpoint_mismatch() {
+        assert_eq!(
+            parse_decrypted_answer(0xF0, &[0; 12]),
+            Err(AnswerParseError::UnknownPrefix)
+        );
+        assert_eq!(
+            parse_decrypted_answer(0x01, &[0; 14]),
+            Err(AnswerParseError::InvalidAttachHeader)
+        );
+        assert_eq!(
+            parse_decrypted_answer(0x02, &[1, 1, 0x40]),
+            Err(AnswerParseError::TooShort)
+        );
+        assert_eq!(
+            parse_decrypted_answer(0x02, &[2, 1, 0]),
+            Err(AnswerParseError::EndpointMismatch {
+                expected: 1,
+                observed: 2,
+            })
         );
     }
 
