@@ -791,9 +791,7 @@ mod tests {
         let mut reassembler = NotificationReassembler::new();
         assert_eq!(
             reassembler.push(chunk(4, 2, true, false, &[1])),
-            Err(ReassemblyError::UnexpectedFragmentStart {
-                actual_sequence: 2
-            })
+            Err(ReassemblyError::UnexpectedFragmentStart { actual_sequence: 2 })
         );
 
         assert_eq!(
@@ -856,9 +854,7 @@ mod tests {
         );
         assert_eq!(
             reassembler.push(chunk(6, 0, true, true, &[9])),
-            Err(ReassemblyError::InterruptedByUnfragmentedChunk {
-                notification_id: 6
-            })
+            Err(ReassemblyError::InterruptedByUnfragmentedChunk { notification_id: 6 })
         );
         assert!(!reassembler.is_pending());
 
