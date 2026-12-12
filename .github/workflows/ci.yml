@@ -22,6 +22,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Check independent pose wire vector
+        run: python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
       - name: Run unit tests
         run: cargo test --workspace --all-targets
       - name: Check embedded target

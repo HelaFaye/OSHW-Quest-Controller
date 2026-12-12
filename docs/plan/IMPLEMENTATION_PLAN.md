@@ -1,16 +1,16 @@
 # Implementation plan
 
 **Target:** Meta Quest 3 standalone, investigate Touch Pro-compatible input/tracking semantics.  
-**Current maturity:** research / software-foundation prototype.  
-**Current branch:** `work/pose-wire-foundation`.
+**Current maturity:** research / software-foundation prototype. Quest 2 APP primitives are host-tested; Quest 3 Touch Plus has a pinned external static-RE reference; Touch Pro remains unverified.  
+**Current branch:** `work/pose-wire-encoder-sequence`.
 
 ## Architecture boundaries
 
-1. **Pose transport (implemented first):** a fixed, tested wire format between Linux VIO compute and MCU.
+1. **Pose transport (software foundation implemented):** a fixed 54-byte format, shared no_std encoder/decoder, CRC, sequence diagnostics and independent golden vector. Linux serial I/O and physical UART validation remain.
 2. **Sensor acquisition:** OV9281 camera and ICM-42688-P with deterministic timestamping, independent of Meta protocol.
 3. **VIO service:** Basalt integration behind a narrow pose-provider interface; no 100 Hz performance promise until target benchmarks pass.
 4. **MCU controls and power:** nRF52840 reads physical inputs, drives the selected haptic actuators, owns battery/power state, and provides the real-time radio platform.
-5. **Meta radio link:** independent controller-family profiles for beacon/discovery, pairing, main link, encryption, hopping and controller reports. This remains research until packet captures and a repeatable headset test validate each step.
+5. **Meta radio link:** independent Quest 2 Touch, Quest 3 Touch Plus and Touch Pro / Starlet profiles for beacon/discovery, pairing, main link, encryption, hopping and controller reports. Do not share packet types across families without byte-level evidence and repeatable captures.
 6. **Quest integration:** only after radio/pairing state is understood. Keep any rooted-Horizon-OS research test-only and separate from the production controller path.
 7. **PCB and enclosure:** released only after exact selected-part pinouts, power rails, antenna/layout constraints, camera/IMU extrinsics and measured thermal behavior are complete.
 
@@ -24,8 +24,11 @@
 - [x] Observe and record GitHub Actions runs for the initial pose-transport implementation.
 
 ### M1 — transport integration
-- [ ] Add a Linux encoder that emits the same 54-byte format.
-- [ ] Add serial framing tests with fragmented reads, dropped bytes, noise and sequence wrap.
+- [x] Add a shared no_std v1 encoder that emits the same 54-byte format as the decoder; Linux applications can use this single authoritative serializer.
+- [x] Add a committed 54-byte golden vector and an independent Python standard-library reference encoder; run the cross-language equality check in CI.
+- [x] Add sequence diagnostics for 8-bit wrap, missing frames, duplicates and out-of-order frames.
+- [x] Add stream resynchronization coverage for fragmented input, noise, dropped bytes and back-to-back frames.
+- [ ] Add a Linux serial sender/diagnostic utility with baud/flow-control configuration and observable write errors.
 - [ ] Define MCU receive timestamp capture and sample-age policy.
 - [ ] Specify a Linux CLOCK_MONOTONIC <-> MCU timer clock bridge; do not infer source sample age from MCU receive time alone.
 - [ ] Specify the MCU timer <-> Quest host beacon-time mapping separately, anchored to RADIO ADDRESS events with the on-air preamble correction.
@@ -43,7 +46,12 @@
 - [ ] Implement hardware-timed seek/endpoint TX with fast ramp-up, TIMER compare/PPI, minimum-lead telemetry and late-TX rejection.
 - [ ] Explicitly handle RADIO TXIDLE -> DISABLED -> RX and add a regression test for post-TX beacon reception.
 - [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.
-- [ ] Keep Quest 2 firmware v1.9.2 as a separate reference profile; do not mark Quest 3 Touch Plus or Touch Pro compatible from this test fixture.
+- [x] Keep Quest 2 firmware v1.9.2 as an explicitly separate `quest-app-link` reference profile.
+- [x] Archive TouchFrame's Quest 3 Touch Plus static-RE source snapshot at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`.
+- [ ] Audit TouchFrame's Touch Plus connected-link, pairing, beacon, nonce and input-notification fields into a byte-level evidence ledger.
+- [ ] Implement a separately typed Quest 3 Touch Plus parser/profile with its own fixtures; do not reuse the Quest 2 attach request or nonce/CCM framing.
+- [ ] Validate Quest 3 Touch Plus against an owned headset/controller and repeatable over-air captures.
+- [ ] Treat Touch Pro / Starlet pairing, report schema and tracking transport as a third independent research milestone.
 - [ ] Record timing histograms with a logic analyzer or RF test fixture.
 
 ### M3 — camera/IMU acquisition
