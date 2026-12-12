@@ -11,7 +11,9 @@ fn read_u16_le(bytes: &[u8]) -> usize {
 
 fn main() {
     let mut input = Vec::new();
-    io::stdin().read_to_end(&mut input).expect("read TFX1 fixture");
+    io::stdin()
+        .read_to_end(&mut input)
+        .expect("read TFX1 fixture");
     assert!(input.len() >= 4);
     assert_eq!(&input[..4], b"TFX1");
 
@@ -60,9 +62,14 @@ fn main() {
                         ReassemblyEvent::Pending => {
                             panic!("unexpected fragmented record in the fixture")
                         }
-                        ReassemblyEvent::Complete { notification_id, payload } => {
+                        ReassemblyEvent::Complete {
+                            notification_id,
+                            payload,
+                        } => {
                             seen |= 1u32 << u32::from(notification_id);
-                            match decode_input_record(notification_id, payload).expect("record decoder") {
+                            match decode_input_record(notification_id, payload)
+                                .expect("record decoder")
+                            {
                                 InputRecord::BatteryPercent(value) => assert_eq!(value, 87),
                                 InputRecord::Imu(sample) => {
                                     assert_eq!(sample.timestamp_us, 8_000_000);
@@ -70,11 +77,18 @@ fn main() {
                                     assert_eq!(sample.gyro_raw, [-2000, 0, 0]);
                                 }
                                 InputRecord::Thumbstick { x, y } => assert_eq!((x, y), (-2000, 0)),
-                                InputRecord::TriggerGrip { trigger_raw, grip_raw } => {
+                                InputRecord::TriggerGrip {
+                                    trigger_raw,
+                                    grip_raw,
+                                } => {
                                     assert_eq!((trigger_raw, grip_raw), (0, 4000));
                                 }
                                 InputRecord::Buttons { raw_bits } => assert_eq!(raw_bits, 0),
-                                InputRecord::TouchProximity { touch_mask, proximity_mask, raw } => {
+                                InputRecord::TouchProximity {
+                                    touch_mask,
+                                    proximity_mask,
+                                    raw,
+                                } => {
                                     assert_eq!(touch_mask, 1);
                                     assert_eq!(proximity_mask, 0);
                                     assert_eq!(raw, [1, 0, 0, 0]);
@@ -82,16 +96,25 @@ fn main() {
                                 InputRecord::IndexTriggerPressure { raw_12bit } => {
                                     assert_eq!(raw_12bit, 0x0ABC);
                                 }
-                                InputRecord::IndexCurl { .. } => panic!("unexpected index-curl record"),
-                                InputRecord::Opaque { notification_id, .. } => {
+                                InputRecord::IndexCurl { .. } => {
+                                    panic!("unexpected index-curl record")
+                                }
+                                InputRecord::Opaque {
+                                    notification_id, ..
+                                } => {
                                     panic!("unexpected opaque notification {notification_id:#x}");
                                 }
                             }
                         }
                     }
                 }
-                let expected = (1u32 << 0) | (1u32 << 1) | (1u32 << 2) |
-                    (1u32 << 3) | (1u32 << 4) | (1u32 << 9) | (1u32 << 0x15);
+                let expected = (1u32 << 0)
+                    | (1u32 << 1)
+                    | (1u32 << 2)
+                    | (1u32 << 3)
+                    | (1u32 << 4)
+                    | (1u32 << 9)
+                    | (1u32 << 0x15);
                 assert_eq!(seen, expected, "missing or unexpected notification IDs");
                 saw_notification = true;
             }
