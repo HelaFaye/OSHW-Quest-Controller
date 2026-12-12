@@ -61,10 +61,7 @@ impl ConnectionRequest {
 }
 
 /// Parse the Touch Plus 25-byte connection request on radio prefix 0x01.
-pub fn parse_connection_request(
-    prefix: u8,
-    bytes: &[u8],
-) -> Result<ConnectionRequest, ParseError> {
+pub fn parse_connection_request(prefix: u8, bytes: &[u8]) -> Result<ConnectionRequest, ParseError> {
     if prefix != CONNECT_REQUEST_PREFIX {
         return Err(ParseError::WrongPrefix);
     }
@@ -80,8 +77,7 @@ pub fn parse_connection_request(
 
     Ok(ConnectionRequest {
         device_id: u64::from_le_bytes([
-            bytes[2], bytes[3], bytes[4], bytes[5],
-            bytes[6], bytes[7], bytes[8], bytes[9],
+            bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9],
         ]),
         version_major: bytes[10],
         version_minor: bytes[11],
@@ -89,8 +85,7 @@ pub fn parse_connection_request(
         board_id: bytes[13],
         slots_requested: bytes[14],
         steady_state_iv: u64::from_le_bytes([
-            bytes[15], bytes[16], bytes[17], bytes[18],
-            bytes[19], bytes[20], bytes[21], bytes[22],
+            bytes[15], bytes[16], bytes[17], bytes[18], bytes[19], bytes[20], bytes[21], bytes[22],
         ]),
         unknown_tail: [bytes[23], bytes[24]],
     })
@@ -181,7 +176,11 @@ pub struct NotificationChunkIter<'a> {
 
 impl<'a> NotificationChunkIter<'a> {
     pub const fn new(bytes: &'a [u8]) -> Self {
-        Self { bytes, offset: 0, failed: false }
+        Self {
+            bytes,
+            offset: 0,
+            failed: false,
+        }
     }
 
     fn remaining(&self) -> usize {
@@ -200,10 +199,7 @@ impl<'a> Iterator for NotificationChunkIter<'a> {
             self.failed = true;
             return Some(Err(ChunkError::TruncatedHeader));
         }
-        let header = u16::from_le_bytes([
-            self.bytes[self.offset],
-            self.bytes[self.offset + 1],
-        ]);
+        let header = u16::from_le_bytes([self.bytes[self.offset], self.bytes[self.offset + 1]]);
         self.offset += 2;
 
         let id = ((header & 0x001F) | ((header >> 6) & 0x0020)) as u8;
@@ -240,19 +236,46 @@ pub struct ImuSample {
 pub enum InputRecord<'a> {
     BatteryPercent(u8),
     Imu(ImuSample),
-    Thumbstick { x: i16, y: i16 },
-    TriggerGrip { trigger_raw: u16, grip_raw: u16 },
-    Buttons { raw_bits: u8 },
-    ControllerState { raw_bits: u8 },
-    TouchProximity { touch_mask: u16, proximity_mask: u16, raw: [u8; 4] },
-    IndexTriggerPressure { raw_12bit: u16 },
-    IndexCurl { curl_1d: u8, index_slider: u8, joint_angles_s12: [i16; 4] },
-    Opaque { notification_id: u8, bytes: &'a [u8] },
+    Thumbstick {
+        x: i16,
+        y: i16,
+    },
+    TriggerGrip {
+        trigger_raw: u16,
+        grip_raw: u16,
+    },
+    Buttons {
+        raw_bits: u8,
+    },
+    ControllerState {
+        raw_bits: u8,
+    },
+    TouchProximity {
+        touch_mask: u16,
+        proximity_mask: u16,
+        raw: [u8; 4],
+    },
+    IndexTriggerPressure {
+        raw_12bit: u16,
+    },
+    IndexCurl {
+        curl_1d: u8,
+        index_slider: u8,
+        joint_angles_s12: [i16; 4],
+    },
+    Opaque {
+        notification_id: u8,
+        bytes: &'a [u8],
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InputRecordError {
-    WrongLength { notification_id: u8, expected: usize, actual: usize },
+    WrongLength {
+        notification_id: u8,
+        expected: usize,
+        actual: usize,
+    },
 }
 
 fn require_len(id: u8, bytes: &[u8], expected: usize) -> Result<(), InputRecordError> {
@@ -269,10 +292,7 @@ fn require_len(id: u8, bytes: &[u8], expected: usize) -> Result<(), InputRecordE
 
 /// Decode only notification fields that TouchFrame's source labels as known.
 /// Undecoded IDs (including sensor bytes with unknown semantics) are opaque.
-pub fn decode_input_record(
-    id: u8,
-    bytes: &[u8],
-) -> Result<InputRecord<'_>, InputRecordError> {
+pub fn decode_input_record(id: u8, bytes: &[u8]) -> Result<InputRecord<'_>, InputRecordError> {
     match id {
         0 => {
             require_len(id, bytes, 1)?;
@@ -283,7 +303,11 @@ pub fn decode_input_record(
             Ok(InputRecord::Imu(ImuSample {
                 timestamp_us: read_u48(&bytes[..6]),
                 accel_raw: [read_i16(bytes, 6), read_i16(bytes, 8), read_i16(bytes, 10)],
-                gyro_raw: [read_i16(bytes, 12), read_i16(bytes, 14), read_i16(bytes, 16)],
+                gyro_raw: [
+                    read_i16(bytes, 12),
+                    read_i16(bytes, 14),
+                    read_i16(bytes, 16),
+                ],
             }))
         }
         2 => {
@@ -295,9 +319,7 @@ pub fn decode_input_record(
         }
         3 => {
             require_len(id, bytes, 3)?;
-            let packed = bytes[0] as u32
-                | ((bytes[1] as u32) << 8)
-                | ((bytes[2] as u32) << 16);
+            let packed = bytes[0] as u32 | ((bytes[1] as u32) << 8) | ((bytes[2] as u32) << 16);
             Ok(InputRecord::TriggerGrip {
                 trigger_raw: (packed & 0x0FFF) as u16,
                 grip_raw: ((packed >> 12) & 0x0FFF) as u16,
@@ -342,8 +364,7 @@ pub fn decode_input_record(
         0x17 => {
             require_len(id, bytes, 8)?;
             let packed = u64::from_le_bytes([
-                bytes[0], bytes[1], bytes[2], bytes[3],
-                bytes[4], bytes[5], bytes[6], bytes[7],
+                bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
             ]);
             let mut angles = [0i16; 4];
             for (index, angle) in angles.iter_mut().enumerate() {
@@ -360,7 +381,10 @@ pub fn decode_input_record(
                 joint_angles_s12: angles,
             })
         }
-        _ => Ok(InputRecord::Opaque { notification_id: id, bytes }),
+        _ => Ok(InputRecord::Opaque {
+            notification_id: id,
+            bytes,
+        }),
     }
 }
 
@@ -405,15 +429,27 @@ mod tests {
     #[test]
     fn connection_request_rejects_bad_prefix_length_kind_and_format() {
         let bytes = [0u8; CONNECT_REQUEST_LEN];
-        assert_eq!(parse_connection_request(0x02, &bytes), Err(ParseError::WrongPrefix));
-        assert_eq!(parse_connection_request(0x01, &bytes[..24]), Err(ParseError::WrongLength));
+        assert_eq!(
+            parse_connection_request(0x02, &bytes),
+            Err(ParseError::WrongPrefix)
+        );
+        assert_eq!(
+            parse_connection_request(0x01, &bytes[..24]),
+            Err(ParseError::WrongLength)
+        );
         let mut wrong_kind = bytes;
         wrong_kind[1] = CONNECT_REQUEST_FORMAT;
         wrong_kind[0] = 1;
-        assert_eq!(parse_connection_request(0x01, &wrong_kind), Err(ParseError::WrongMessageType));
+        assert_eq!(
+            parse_connection_request(0x01, &wrong_kind),
+            Err(ParseError::WrongMessageType)
+        );
         let mut wrong_format = bytes;
         wrong_format[1] = 0x10;
-        assert_eq!(parse_connection_request(0x01, &wrong_format), Err(ParseError::UnsupportedFormat));
+        assert_eq!(
+            parse_connection_request(0x01, &wrong_format),
+            Err(ParseError::UnsupportedFormat)
+        );
     }
 
     #[test]
@@ -431,14 +467,26 @@ mod tests {
     fn parses_notification_uplink_and_single_chunk() {
         let chunk_header = (0x8000u16 | (4 << 5) | 2).to_le_bytes();
         let plaintext = [
-            1, 0, 0x4A, chunk_header[0], chunk_header[1],
-            0xDE, 0xAD, 0xBE, 0xEF,
+            1,
+            0,
+            0x4A,
+            chunk_header[0],
+            chunk_header[1],
+            0xDE,
+            0xAD,
+            0xBE,
+            0xEF,
         ];
         let uplink = parse_controller_uplink(0x02, &plaintext).unwrap();
         assert_eq!(uplink.slot, 1);
         assert!(uplink.is_notification());
         assert_eq!(uplink.sequence(), 10);
-        let chunk = uplink.notification_chunks().unwrap().next().unwrap().unwrap();
+        let chunk = uplink
+            .notification_chunks()
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap();
         assert_eq!(chunk.notification_id, 2);
         assert_eq!(chunk.fragment_sequence, 0);
         assert!(chunk.is_last_fragment && chunk.is_unfragmented);
@@ -447,14 +495,26 @@ mod tests {
 
     #[test]
     fn uplink_parser_rejects_wrong_prefix_short_body_and_slot_mismatch() {
-        assert_eq!(parse_controller_uplink(0x01, &[1, 0, 0]), Err(ParseError::WrongPrefix));
-        assert_eq!(parse_controller_uplink(0x02, &[1, 0]), Err(ParseError::TruncatedTransportHeader));
-        assert_eq!(parse_controller_uplink(0x02, &[2, 0, 0]), Err(ParseError::SlotOutOfRange));
+        assert_eq!(
+            parse_controller_uplink(0x01, &[1, 0, 0]),
+            Err(ParseError::WrongPrefix)
+        );
+        assert_eq!(
+            parse_controller_uplink(0x02, &[1, 0]),
+            Err(ParseError::TruncatedTransportHeader)
+        );
+        assert_eq!(
+            parse_controller_uplink(0x02, &[2, 0, 0]),
+            Err(ParseError::SlotOutOfRange)
+        );
     }
 
     #[test]
     fn chunk_iterator_rejects_truncated_header_and_payload() {
-        assert_eq!(NotificationChunkIter::new(&[0]).next(), Some(Err(ChunkError::TruncatedHeader)));
+        assert_eq!(
+            NotificationChunkIter::new(&[0]).next(),
+            Some(Err(ChunkError::TruncatedHeader))
+        );
         let mut iter = NotificationChunkIter::new(&[0x82, 0x80, 0xAA]);
         assert_eq!(iter.next(), Some(Err(ChunkError::TruncatedPayload)));
         assert!(iter.next().is_none());
@@ -462,20 +522,39 @@ mod tests {
 
     #[test]
     fn decodes_known_input_records_and_leaves_unknown_records_opaque() {
-        assert_eq!(decode_input_record(0, &[87]).unwrap(), InputRecord::BatteryPercent(87));
+        assert_eq!(
+            decode_input_record(0, &[87]).unwrap(),
+            InputRecord::BatteryPercent(87)
+        );
         assert_eq!(
             decode_input_record(2, &[0x00, 0x80, 0xFF, 0x7F]).unwrap(),
-            InputRecord::Thumbstick { x: i16::MIN, y: i16::MAX }
+            InputRecord::Thumbstick {
+                x: i16::MIN,
+                y: i16::MAX
+            }
         );
         let packed = 0xABC123u32;
         assert_eq!(
-            decode_input_record(3, &[packed as u8, (packed >> 8) as u8, (packed >> 16) as u8]).unwrap(),
-            InputRecord::TriggerGrip { trigger_raw: 0x123, grip_raw: 0xABC }
+            decode_input_record(
+                3,
+                &[packed as u8, (packed >> 8) as u8, (packed >> 16) as u8]
+            )
+            .unwrap(),
+            InputRecord::TriggerGrip {
+                trigger_raw: 0x123,
+                grip_raw: 0xABC
+            }
         );
-        assert_eq!(decode_input_record(4, &[0x0F]).unwrap(), InputRecord::Buttons { raw_bits: 0x0F });
+        assert_eq!(
+            decode_input_record(4, &[0x0F]).unwrap(),
+            InputRecord::Buttons { raw_bits: 0x0F }
+        );
         assert_eq!(
             decode_input_record(0x20, &[1, 2, 3, 4, 5, 6]).unwrap(),
-            InputRecord::Opaque { notification_id: 0x20, bytes: &[1, 2, 3, 4, 5, 6] }
+            InputRecord::Opaque {
+                notification_id: 0x20,
+                bytes: &[1, 2, 3, 4, 5, 6]
+            }
         );
     }
 
@@ -496,7 +575,12 @@ mod tests {
     #[test]
     fn decodes_touch_proximity_and_trigger_pressure_without_reinterpreting_unknown_bytes() {
         let record = decode_input_record(9, &[0b0101_0101, 0b0000_1101, 0xAA, 0x55]).unwrap();
-        let InputRecord::TouchProximity { touch_mask, proximity_mask, raw } = record else {
+        let InputRecord::TouchProximity {
+            touch_mask,
+            proximity_mask,
+            raw,
+        } = record
+        else {
             panic!("expected touch/proximity");
         };
         assert_eq!(raw, [0b0101_0101, 0b0000_1101, 0xAA, 0x55]);
@@ -520,7 +604,11 @@ mod tests {
         bytes[1] = 150;
         assert_eq!(
             decode_input_record(0x17, &bytes).unwrap(),
-            InputRecord::IndexCurl { curl_1d: 200, index_slider: 150, joint_angles_s12: expected }
+            InputRecord::IndexCurl {
+                curl_1d: 200,
+                index_slider: 150,
+                joint_angles_s12: expected
+            }
         );
     }
 
@@ -528,7 +616,11 @@ mod tests {
     fn known_record_length_errors_are_reported() {
         assert_eq!(
             decode_input_record(1, &[0; 17]),
-            Err(InputRecordError::WrongLength { notification_id: 1, expected: 18, actual: 17 })
+            Err(InputRecordError::WrongLength {
+                notification_id: 1,
+                expected: 18,
+                actual: 17
+            })
         );
     }
 }
