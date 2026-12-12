@@ -796,10 +796,7 @@ mod tests {
         let mut first_chunks = NotificationChunkIter::new(&first_packet);
         let first = first_chunks.next().unwrap().unwrap();
         assert!(first_chunks.next().is_none());
-        assert_eq!(
-            reassembler.push(first),
-            Ok(ReassemblyEvent::Pending)
-        );
+        assert_eq!(reassembler.push(first), Ok(ReassemblyEvent::Pending));
 
         let mut second_chunks = NotificationChunkIter::new(&second_packet);
         let second = second_chunks.next().unwrap().unwrap();
