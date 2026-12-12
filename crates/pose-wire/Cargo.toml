@@ -1,0 +1,6 @@
+[package]
+name = "quest-pose-wire"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "no_std decoder for the Quest controller's internal Linux-to-MCU pose UART frame"

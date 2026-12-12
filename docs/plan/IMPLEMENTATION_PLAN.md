@@ -1,0 +1,78 @@
+# Implementation plan
+
+**Target:** Meta Quest 3 standalone, investigate Touch Pro-compatible input/tracking semantics.  
+**Current maturity:** research / software-foundation prototype.  
+**Current branch:** `work/pose-wire-foundation`.
+
+## Architecture boundaries
+
+1. **Pose transport (implemented first):** a fixed, tested wire format between Linux VIO compute and MCU.
+2. **Sensor acquisition:** OV9281 camera and ICM-42688-P with deterministic timestamping, independent of Meta protocol.
+3. **VIO service:** Basalt integration behind a narrow pose-provider interface; no 100 Hz performance promise until target benchmarks pass.
+4. **MCU controls and power:** nRF52840 reads physical inputs, drives the selected haptic actuators, owns battery/power state, and provides the real-time radio platform.
+5. **Meta radio link:** independent controller-family profiles for beacon/discovery, pairing, main link, encryption, hopping and controller reports. This remains research until packet captures and a repeatable headset test validate each step.
+6. **Quest integration:** only after radio/pairing state is understood. Keep any rooted-Horizon-OS research test-only and separate from the production controller path.
+7. **PCB and enclosure:** released only after exact selected-part pinouts, power rails, antenna/layout constraints, camera/IMU extrinsics and measured thermal behavior are complete.
+
+## Milestones
+
+### M0 — repository and evidence foundation
+- [x] Establish root agent instructions and a dated source/evidence register.
+- [x] Inspect public controller protocol research and official vendor documentation.
+- [x] Correct the internal pose frame size and CRC range.
+- [x] Add a no-allocation host-testable Rust decoder and CI.
+- [ ] Observe and record first GitHub Actions run for this branch.
+
+### M1 — transport integration
+- [ ] Add a Linux encoder that emits the same 54-byte format.
+- [ ] Add serial framing tests with fragmented reads, dropped bytes, noise and sequence wrap.
+- [ ] Define MCU receive timestamp capture and sample-age policy.
+- [ ] Add a host-side fixture/replay tool using recorded sample frames.
+- [ ] Verify serial link error rate and latency on a physical UART pair.
+
+### M2 — nRF52840 control and radio bench
+- [ ] Select an exact RF module/board and capture module datasheet + layout guide.
+- [ ] Implement SAADC/button/haptic/power state independently of Meta radio code.
+- [ ] Build a radio-only test harness to verify channel tuning, 2 Mbit/s mode, address filtering, CRC and PPI timing on hardware.
+- [ ] Validate hardware CCM configuration against Nordic's product specification using known test vectors.
+- [ ] Record timing histograms with a logic analyzer or RF test fixture.
+
+### M3 — camera/IMU acquisition
+- [ ] Select exact OV9281 module and document its regulator/level-shifter schematic.
+- [ ] Verify Radxa CM3 connector pin mapping and target board revision.
+- [ ] Confirm a working V4L2 capture path, format, frame interval, exposure, and sensor strobe.
+- [ ] Confirm ICM-42688-P SPI/IIO driver support in the selected kernel.
+- [ ] Validate FSYNC semantics, timestamp jitter, FIFO behavior and dropped-sample detection.
+
+### M4 — VIO characterization
+- [ ] Build and pin Basalt dependencies/revisions.
+- [ ] Add calibration capture and immutable dataset metadata.
+- [ ] Measure capture-to-pose latency, frame drops, CPU, memory, temperature, and power across long-duration runs.
+- [ ] Compare tracking quality against a repeatable ground-truth trajectory.
+- [ ] Only accept 100 Hz operation if sustained bench results meet an explicit latency/jitter budget.
+
+### M5 — controller protocol reverse engineering
+- [ ] Identify target controller family and exact headset/Horizon OS release.
+- [ ] Capture discovery/pairing and active-link traffic from an owned test setup.
+- [ ] Maintain a byte-level protocol ledger: observed, validated, inferred, unknown.
+- [ ] Separate Touch / Touch Plus / Touch Pro findings.
+- [ ] Implement safe read-only parsing first; gate state-changing commands behind explicit tests.
+- [ ] Validate pairing, reconnect, sleep/wake, battery reporting and both hands on hardware.
+
+### M6 — Touch Pro feature and spatial integration
+- [ ] Map official Touch Pro axes to physical sensors and user-visible controls.
+- [ ] Decide which features are implemented, unavailable, or approximated; never report missing axes as supported.
+- [ ] Determine whether the controller actually requires onboard VIO for the targeted headset path.
+- [ ] Verify the pose transport and coordinate-frame alignment using measured transforms.
+- [ ] Validate tracking in representative standalone titles only after system-level pairing is stable.
+
+### M7 — hardware release
+- [ ] Freeze exact BOM/MPNs and alternate parts.
+- [ ] Complete power, thermal, RF, signal-integrity and battery safety reviews.
+- [ ] Produce KiCad schematic, PCB, stackup, impedance notes, assembly drawings and test points.
+- [ ] Run ERC/DRC and independent layout review.
+- [ ] Build a first-article board and publish measured bring-up results before describing it as functional.
+
+## Exit criteria
+
+A milestone is complete only when its artifacts, reproducible commands, test results, hardware/software versions, and limitations are committed. Documentation-only reasoning is not a substitute for a test result. No milestone implies headset compatibility unless the corresponding physical headset/controller test is recorded.
