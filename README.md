@@ -8,11 +8,11 @@ An open hardware/software research project for a self-tracking controller intend
 
 The software foundation has two portable, `no_std` Rust crates:
 
-- `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It defines a 54-byte frame, validates length/CRC/numeric fields, and incrementally decodes a byte stream.
+- `quest-pose-wire`: the **controller-internal pose UART transport** between a Linux VIO computer and a real-time MCU. It provides a 54-byte v1 encoder/decoder, CRC validation, stream resynchronization, sequence-loss diagnostics and an independent golden vector.
 - `quest-app-link`: a host-simulated **Quest 2 APP/Pulsar client profile** implementing beacon parsing, channel hopping/masks, seek scheduling, host-clock discipline, attachment state, response deadlines, AES-128-CCM framing and outer answer classification. It is specifically based on Quest 2 firmware v1.9.2.
-- `quest-pose-wire`: both decoder and encoder, plus modular sequence-loss diagnostics. An independent Python reference encoder and committed 54-byte golden vector cross-check the binary layout.
+- `quest-touchplus-re`: a separate **Quest 3 Touch Plus static-RE parser** for the documented 25-byte connection request, controller uplink envelope, notification chunks and known input records. It preserves unknown fields and does not implement pairing or RF.
 
-The APP simulator follows Patchvara's public research profile, whose APP-link tests were performed against a left Quest 2 controller on firmware v1.9.2. It is not a Quest 3 Touch Plus or Touch Pro / Starlet profile. The repository archives TouchFrame's MIT-licensed Quest 3 Touch Plus static-RE documents as a separate reference; those findings have not been independently hardware-validated here.
+The APP simulator follows Patchvara's public research profile, whose APP-link tests were performed against a left Quest 2 controller on firmware v1.9.2. It is not a Quest 3 Touch Plus or Touch Pro / Starlet profile. The Touch Plus parser follows a pinned TouchFrame static-RE source snapshot; its synthetic fixtures and host tests are not live RF validation. Touch Pro / Starlet remains a separate, unimplemented target profile.
 
 The 54-byte length corrects an arithmetic error in the supplied handoff: the stated fields (2-byte magic, 1-byte sequence, 1-byte status, 8-byte timestamp, 3 position floats, 4 quaternion floats, 3 velocity floats, and 2-byte CRC) total 54 bytes—not 46.
 
@@ -35,10 +35,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --all-targets
 cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
 cargo check -p quest-app-link --target thumbv7em-none-eabihf
+cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf
 python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
 ```
 
-See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).
+See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), [Touch Plus static-RE parser](docs/protocol/QUEST3_TOUCHPLUS_STATIC_RE.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).
 
 ## License
 

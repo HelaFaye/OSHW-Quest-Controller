@@ -48,9 +48,12 @@
 - [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.
 - [x] Keep Quest 2 firmware v1.9.2 as an explicitly separate `quest-app-link` reference profile.
 - [x] Archive TouchFrame's Quest 3 Touch Plus static-RE source snapshot at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`.
-- [ ] Audit TouchFrame's Touch Plus connected-link, pairing, beacon, nonce and input-notification fields into a byte-level evidence ledger.
-- [ ] Implement a separately typed Quest 3 Touch Plus parser/profile with its own fixtures; do not reuse the Quest 2 attach request or nonce/CCM framing.
-- [ ] Validate Quest 3 Touch Plus against an owned headset/controller and repeatable over-air captures.
+- [x] Audit TouchFrame's Touch Plus connection-request and notification/input fields into a byte-level evidence ledger; preserve source-marked UNKNOWN fields.
+- [ ] Finish byte-level audit for pairing, beacon length/downlink layout, negotiation nonce and steady-state counter semantics.
+- [x] Implement a separately typed, partial Quest 3 Touch Plus static-RE parser for the 25-byte request, connected uplink envelope, notification chunks and documented input records. Unknown fields remain opaque; tests use synthetic fixtures derived from the pinned RE, not captured RF.
+- [ ] Implement Touch Plus beacon parsing, negotiation/steady-state crypto and downlink TL host only after field/layout ambiguities are resolved and independent known-answer captures are available.
+- [ ] Implement fragment reassembly across notifications with sequence/length fault handling.
+- [ ] Validate Quest 3 Touch Plus against an owned headset/controller and repeatable over-air captures; the current parser is static-RE only.
 - [ ] Treat Touch Pro / Starlet pairing, report schema and tracking transport as a third independent research milestone.
 - [ ] Record timing histograms with a logic analyzer or RF test fixture.
 

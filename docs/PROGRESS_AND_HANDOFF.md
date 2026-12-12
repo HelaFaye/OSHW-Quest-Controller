@@ -43,19 +43,22 @@ PR [#1](https://github.com/HelaFaye/OSHW-Quest-Controller/pull/1) is merged into
 - Added independent Python reference encoder at `tools/pose_wire_reference.py`; CI checks its output against the committed golden vector.
 - Archived 18 selected TouchFrame source files at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, including the original MIT licence and source blob SHAs.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
+- Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
 
 ## Verification
 
-Latest code commit: `41a3a56359e832037ba688f0829d4407a87585ad`.
+Latest code commit: `3c2e11f884f29d2e31631f981b938c99576ff6fc`.
 
-GitHub Actions push run [`48911777440`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48911777440) passed:
+GitHub Actions push run [`48912845075`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48912845075) passed:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
-- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests = 41 passed
+- `python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex`
+- `cargo test --workspace --all-targets`: 25 APP tests + 16 pose-wire tests + 11 Touch Plus RE tests = 52 passed
 - `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`
 - `cargo check -p quest-app-link --target thumbv7em-none-eabihf`
+- `cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf`
 
-The Python golden-vector check is included in the workflow with the current documentation update; its run is pending. All above tests are hosted/source and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification.
+These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification.
 
 ## Next reproducible steps
 
