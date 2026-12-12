@@ -17,6 +17,7 @@ The repository was empty when work began: no commit, tracked files, branches, is
 - The OV9281 bare-sensor brief specifies a 1.2 V core rail; the handoff's proposed 1.5 V core rail is not accepted.
 - Radxa CM3 Camera 1 exposes I²C0; Camera 2 exposes I²C2. The handoff's Camera 1 mapping must be corrected before schematic work.
 - The handoff's 46-byte pose UART frame is arithmetically inconsistent. All declared fields total 54 bytes, with CRC covering the first 52 bytes.
+- Touch Pro input/haptic completeness is a separate hardware gate: the documented feature set includes extra force/capacitive axes and two localized VCM channels.
 
 ## Implemented in this branch
 
@@ -31,7 +32,7 @@ The repository was empty when work began: no commit, tracked files, branches, is
 
 ## Verification status
 
-GitHub Actions run `48908002701` (push, commit `3eb6a7916b1036aab9e83c6b02637bfaecf7bc31`) started on the hosted runner with Rust 1.100.1 and failed at `cargo fmt --all -- --check`. The job log contained rustfmt-only diffs; Clippy, unit tests and the embedded-target check were skipped. Those exact formatting changes are being applied in the next commit. No local compiler or physical hardware result is implied by the source changes alone.
+GitHub Actions run `48908002701` (push, commit `3eb6a7916b1036aab9e83c6b02637bfaecf7bc31`) initially failed at `cargo fmt --all -- --check`; Clippy, tests and embedded-target checks were skipped. The formatting-only correction was committed as `4379224ba2dcc8a03bb5ecb922e67275ea7fe591`. Run `48908119777` then passed formatting, Clippy, all 12 unit tests, and `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf` on the hosted runner. No local compiler or physical hardware result is implied.
 
 ## Next steps
 

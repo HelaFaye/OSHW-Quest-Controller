@@ -58,7 +58,7 @@ Basalt on RK3566 at 100 Hz, configured with seven states/keyframes, cannot be in
 
 **Status: Meta developer API documentation verified.**
 
-Meta's Touch Pro developer documentation identifies additional axes for thumb-rest force, stylus force, and index-trigger capacitive curl/slide. The supplied BOM describes a conventional Hall trigger/stick and does not yet implement all of those input semantics. Meta's developer documentation also describes localized haptics. An emulated profile should list each exposed input and haptic feature, its proposed sensor/actuator, and its test status; do not equate a Touch/Touch Plus input map with Touch Pro.
+Meta's Touch Pro developer documentation identifies additional axes for thumb-rest force, stylus force, and index-trigger capacitive curl/slide. It also specifies two localized voice-coil motor (VCM) actuators: one on the trigger and one on the grip. The supplied BOM lists a conventional Hall trigger/stick and one LRA plus DRV2605L; it therefore does not implement the documented input and localized-haptics feature set. An emulated profile must list each exposed input and haptic feature, its proposed sensor/actuator, and its test status; do not equate a Touch/Touch Plus input map with Touch Pro.
 
 ## Hardware release blockers
 

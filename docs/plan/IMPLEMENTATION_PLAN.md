@@ -60,7 +60,8 @@
 - [ ] Validate pairing, reconnect, sleep/wake, battery reporting and both hands on hardware.
 
 ### M6 — Touch Pro feature and spatial integration
-- [ ] Map official Touch Pro axes to physical sensors and user-visible controls.
+- [ ] Map thumbstick, trigger, grip, face buttons, thumb-rest force, stylus force, and both trigger capacitive axes to physical sensors.
+- [ ] Provide independent trigger and grip VCM haptic channels; a single LRA channel is not equivalent to localized Touch Pro haptics.
 - [ ] Decide which features are implemented, unavailable, or approximated; never report missing axes as supported.
 - [ ] Determine whether the controller actually requires onboard VIO for the targeted headset path.
 - [ ] Verify the pose transport and coordinate-frame alignment using measured transforms.
