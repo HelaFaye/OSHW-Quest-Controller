@@ -1,6 +1,6 @@
 # Related controller, radio-host and tracking projects — source-level audit
 
-**Review date:** 2026-12-11  
+**Review date:** 2026-12-12  
 **Scope:** source, tests, firmware, hardware notes, CI and current repository state for public projects adjacent to standalone Quest controllers, Touch Plus radio hosting, controller tracking, or headset-side controller compatibility.  
 **Evidence rule:** source code and host tests prove that code exists and behaves under the tested model. They do not prove RF interoperability, real-time behavior on target silicon, optical tracking accuracy, or headset compatibility. An upstream README claim is recorded as an author claim unless a reproducible test record is supplied.
 
