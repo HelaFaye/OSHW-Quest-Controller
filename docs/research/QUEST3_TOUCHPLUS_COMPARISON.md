@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-11  
 **TouchFrame snapshot:** [MrCheese5/TouchFrame at `74ae0a699965295a876d39ba84f56b760396f476`](https://github.com/MrCheese5/TouchFrame/commit/74ae0a699965295a876d39ba84f56b760396f476)  
-**Full selected source snapshot:** [`archives/touchframe-74ae0a6/`](archives/touchframe-74ae0a6/)  
+**Full selected source snapshot:** [`archives/touchframe-74ae0a6/`](archives/touchframe-74ae0a6/); see also [the source-level peer audit](RELATED_PROJECTS_AUDIT.md) and [cross-project source index](archives/comparable-projects/SOURCE_INDEX.md)  
 **Connected-link field audit:** [QUEST3_TOUCHPLUS_LINK_AUDIT.md](QUEST3_TOUCHPLUS_LINK_AUDIT.md)
 
 ## Summary
@@ -26,7 +26,7 @@ The pinned upstream documents describe:
 4. Touch Plus IR emitters cannot simply be held continuously on: the documented command clamps pulse on-time to at most 75 µs and synchronizes phase to the host clock. The Frame camera exposure and LED pulse therefore require tight phase alignment.
 5. A fallback path uses IMU-based 3DoF orientation and an arm model / Frame hand tracking for position if optical LED tracking cannot be made reliable.
 
-**Status interpretation:** TouchFrame's master plan and feasibility file say host mode is built offline but needs dongle hardware validation. Some older sections of its hardware runbook still say the TX path and post-pairing command layer do not exist. This status conflict is recorded rather than silently resolved. Check the source code and latest hardware runbook at the pinned commit before claiming host mode has been validated on silicon.
+**Status interpretation:** the pinned tree contains host-mode firmware, a fake-controller core, a real-connected-link simulator, and a SteamVR radio/camera integration path. The nested radio README describes host/fake modes; the top-level README still emphasizes the sniffer. The protocol/status notes say the host is implemented offline but not yet confirmed on air, and parts of the hardware runbook retain older wording saying the TX/post-pairing command path does not exist. The robust conclusion is: implementation source and host simulation exist; real nRF52840 pairing and Steam Frame camera/LED tracking remain unverified. See the archived code and the detailed [related-project audit](RELATED_PROJECTS_AUDIT.md).
 
 ## Direct protocol implications for this repository
 
@@ -68,4 +68,4 @@ These are upstream static reverse-engineering findings, not manufacturer specifi
 
 ## Sources and provenance
 
-The exact reviewed source files and their original Git blob SHAs are preserved in [the TouchFrame snapshot index](archives/touchframe-74ae0a6/SNAPSHOT.md). The upstream repository is MIT-licensed; its original `LICENSE` is included in the archive. No binary firmware, OTA image, proprietary headset libraries or unlicensed assets have been copied.
+The selected research documents and implementation files are preserved under [the TouchFrame archive](archives/touchframe-74ae0a6/). Their original Git blob SHAs and all other curated peer-source hashes are listed in [SOURCE_INDEX.md](archives/comparable-projects/SOURCE_INDEX.md). The upstream sources are retained under their own MIT/Apache licences. No Meta firmware image, OTA payload, proprietary headset library, controller key, capture or unlicensed asset has been copied.

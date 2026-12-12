@@ -19,6 +19,7 @@
 ### M0 — repository and evidence foundation
 - [x] Establish root agent instructions and a dated source/evidence register.
 - [x] Inspect public controller protocol research and official vendor documentation.
+- [x] Audit comparable public radio hosts, controller firmware, IMU/optical tracking pipelines and headset-side compatibility projects at pinned commits; archive redistributable source samples and record restricted/unlicensed sources separately. See [the related-project audit](../research/RELATED_PROJECTS_AUDIT.md) and [source index](../research/archives/comparable-projects/SOURCE_INDEX.md).
 - [x] Correct the internal pose frame size and CRC range.
 - [x] Add a no-allocation host-testable Rust decoder and CI.
 - [x] Observe and record GitHub Actions runs for the initial pose-transport implementation.
@@ -47,7 +48,7 @@
 - [ ] Explicitly handle RADIO TXIDLE -> DISABLED -> RX and add a regression test for post-TX beacon reception.
 - [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.
 - [x] Keep Quest 2 firmware v1.9.2 as an explicitly separate `quest-app-link` reference profile.
-- [x] Archive TouchFrame's Quest 3 Touch Plus static-RE source snapshot at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`.
+- [x] Archive TouchFrame's selected Quest 3 Touch Plus research documents and implementation source at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`; the archive is curated, not a full buildable mirror.
 - [x] Audit TouchFrame's Touch Plus connection-request and notification/input fields into a byte-level evidence ledger; preserve source-marked UNKNOWN fields.
 - [x] Consolidate the TouchFrame static-RE audit for beacon fields, TL framing, accept, pairing commands and both CCM nonce regimes in [the connected-link audit](../research/QUEST3_TOUCHPLUS_LINK_AUDIT.md); the beacon LENGTH accounting and first steady counter period remain explicitly unresolved.
 - [ ] Capture a live connected session to settle beacon LENGTH and validate the first steady-state CCM counter boundary against the uplink MIC.

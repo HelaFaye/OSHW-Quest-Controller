@@ -40,7 +40,7 @@ python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-
 python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
 ```
 
-See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), [Touch Plus static-RE parser](docs/protocol/QUEST3_TOUCHPLUS_STATIC_RE.md), [Touch Plus connected-link audit](docs/research/QUEST3_TOUCHPLUS_LINK_AUDIT.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).
+See [the implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [feasibility register](docs/research/FEASIBILITY.md), [UART protocol](docs/protocol/POSE_UART_V1.md), [APP client simulator design](docs/protocol/APP_CLIENT_SIMULATOR.md), [Quest 3 Touch Plus comparison](docs/research/QUEST3_TOUCHPLUS_COMPARISON.md), [Touch Plus static-RE parser](docs/protocol/QUEST3_TOUCHPLUS_STATIC_RE.md), [Touch Plus connected-link audit](docs/research/QUEST3_TOUCHPLUS_LINK_AUDIT.md), [related-project source audit](docs/research/RELATED_PROJECTS_AUDIT.md), [curated source archive index](docs/research/archives/comparable-projects/SOURCE_INDEX.md), and [progress / handoff](docs/PROGRESS_AND_HANDOFF.md).
 
 ## License
 

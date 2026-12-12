@@ -1,13 +1,14 @@
 # TouchFrame source snapshot
 
-This directory contains an unmodified, source-attributed snapshot of selected public documentation from [MrCheese5/TouchFrame](https://github.com/MrCheese5/TouchFrame).
+This directory contains an unmodified, source-attributed snapshot of selected public documentation and implementation code from [MrCheese5/TouchFrame](https://github.com/MrCheese5/TouchFrame).
 
 - **Upstream repository:** https://github.com/MrCheese5/TouchFrame
 - **Pinned upstream commit:** [`74ae0a699965295a876d39ba84f56b760396f476`](https://github.com/MrCheese5/TouchFrame/commit/74ae0a699965295a876d39ba84f56b760396f476)
-- **Retrieved:** 2026-12-12
+- **Retrieved:** 2026-12-11
 - **Upstream licence:** MIT; see the archived `LICENSE`.
-- **Modification status:** the original documents listed below are unmodified. This index is project-authored.
-- **Purpose:** preserve the exact upstream protocol and hardware findings reviewed for OSHW-Quest-Controller. This is a research snapshot, not copied implementation code.
+- **Modification status:** the original documents and implementation files are unmodified. This document is project-authored.
+- **Purpose:** preserve protocol/hardware notes plus a selected offline-review copy of the radio host, fake-controller/simulator, tests and SteamVR radio backend. This is not a complete repository mirror or standalone build; upstream-fetched dependencies are not vendored.
+- **Implementation files:** 67 selected files live under `implementation/`. Their upstream commit and original Git blob SHAs are listed in [the cross-project source index](../comparable-projects/SOURCE_INDEX.md).
 
 | Archived source path | Original Git blob SHA |
 |---|---|
