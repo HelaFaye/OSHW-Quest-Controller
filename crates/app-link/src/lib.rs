@@ -414,11 +414,35 @@ impl HostClockDiscipline {
         self.rejected_samples
     }
 
+    /// Translate local MCU timer time using the most recently accepted beacon.
+    ///
+    /// This does not enforce anchor freshness; use `to_host_time_fresh` for
+    /// packet/report generation so a stale clock offset cannot be used forever.
     pub fn to_host_time(&self, local_time_us: u64) -> Option<u64> {
         if !self.initialized {
             return None;
         }
         u64::try_from(local_time_us as i128 + self.offset_us as i128).ok()
+    }
+
+    /// Translate only while the last accepted beacon anchor is still fresh.
+    ///
+    /// The requested local timestamp must be at or after the anchor and no
+    /// more than `max_age_us` after it. This is intentionally caller-configured:
+    /// allowed age depends on the report cadence and oscillator error budget.
+    pub fn to_host_time_fresh(
+        &self,
+        local_time_us: u64,
+        max_age_us: u64,
+    ) -> Option<u64> {
+        if !self.initialized {
+            return None;
+        }
+        let age_us = local_time_us.checked_sub(self.last_local_on_air_us)?;
+        if age_us > max_age_us {
+            return None;
+        }
+        self.to_host_time(local_time_us)
     }
 
     pub const fn last_host_extended_us(&self) -> Option<u64> {
@@ -625,6 +649,16 @@ impl AppClient {
 
     pub const fn clock(&self) -> &HostClockDiscipline {
         &self.clock
+    }
+
+    /// Convert a local timer timestamp only while the latest beacon anchor is fresh.
+    pub fn host_time_for_local(
+        &self,
+        local_time_us: u64,
+        max_anchor_age_us: u64,
+    ) -> Option<u64> {
+        self.clock
+            .to_host_time_fresh(local_time_us, max_anchor_age_us)
     }
 
     pub fn seek_channel_at(&self, local_now_us: u64) -> u8 {
@@ -1020,6 +1054,17 @@ mod tests {
             ClockUpdate::Accepted { offset_us: 990_000 }
         );
         assert_eq!(clock.to_host_time(20_000), Some(1_010_000));
+    }
+
+    #[test]
+    fn host_clock_translation_requires_fresh_non_future_anchor() {
+        let mut clock = HostClockDiscipline::new();
+        let _ = clock.observe_radio_address(10_024, 1_000_000);
+        assert_eq!(clock.to_host_time_fresh(10_000, 0), Some(1_000_000));
+        assert_eq!(clock.to_host_time_fresh(10_500, 500), Some(1_000_500));
+        assert_eq!(clock.to_host_time_fresh(10_501, 500), None);
+        assert_eq!(clock.to_host_time_fresh(9_999, 500), None);
+        assert_eq!(clock.to_host_time_fresh(10_500, 0), None);
     }
 
     #[test]
