@@ -3,7 +3,7 @@
 **Date:** 2026-12-11  
 **Branch:** `work/pose-wire-foundation`  
 **Base:** `main` at `1fe21b55bf6ad8ca529eba075fc04ca037cd8724`  
-**Current work:** initial evidence audit and internal pose transport foundation.
+**Current work:** evidence-backed APP/Pulsar client simulator and internal pose transport foundation.
 
 ## Repository baseline
 
@@ -32,21 +32,32 @@ The repository was empty when work began: no commit, tracked files, branches, is
 - Position extrapolation helper that requires caller-supplied elapsed time in one clock domain and rejects stale / invalid VIO samples.
 - Unit tests for CRC vector, exact field decoding, malformed frames, fragmented input, noise recovery, back-to-back frames and prediction guardrails.
 - GitHub Actions checks for formatting, Clippy, host tests and the embedded `thumbv7em-none-eabihf` target.
+- Added the `quest-app-link` `no_std` crate: APP beacon parser, channel-map validation, hop seed/raw-hop and masked-channel selection, seek-channel cycling, 32-bit timer extension, 48-bit host-clock extension/offset discipline, accept matching, endpoint scheduling, receive windows, and deadline-aware TX compare calculation.
+- Added APP nonce/AAD construction and AES-128-CCM with a four-byte MIC. Verified generic CCM against RFC 3610 Packet Vector #1; APP profile has round-trip and tamper-rejection tests. No APP-specific protocol KAT is claimed because the source does not publish one.
+- Added regressions for unexpected observed hop channel (rejected without state advance) and duplicate accept payload (cannot reassign an attached endpoint).
 
 ## Verification status
 
-GitHub Actions run `48908002701` (push, commit `3eb6a7916b1036aab9e83c6b02637bfaecf7bc31`) initially failed at `cargo fmt --all -- --check`; Clippy, tests and embedded-target checks were skipped. The formatting-only correction was committed as `4379224ba2dcc8a03bb5ecb922e67275ea7fe591`. Run `48908119777` then passed formatting, Clippy, all 12 unit tests, and `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf` on the hosted runner. No local compiler or physical hardware result is implied.
+Latest commit: `0e1c605d39d03c2490ba60c5064aa628019897b5`.
+
+GitHub Actions push run [`48910315605`](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/48910315605) passed on the hosted runner:
+- `cargo fmt --all -- --check`: success.
+- `cargo clippy --workspace --all-targets -- -D warnings`: success.
+- `cargo test --workspace --all-targets`: success; 20 APP client tests and 12 pose-wire tests (32 total).
+- `cargo check -p quest-pose-wire --target thumbv7em-none-eabihf`: success.
+- `cargo check -p quest-app-link --target thumbv7em-none-eabihf`: success.
+
+This is source/host CI validation plus cross-target compile validation. It is not physical radio timing, RF, CCM peripheral, VIO, or headset compatibility qualification.
 
 ## Next steps
 
-1. Inspect the first Actions run; fix all formatting, compiler, Clippy and test failures before adding features.
-2. Add an encoder and shared test vectors for the Linux side; do not duplicate the wire-layout constants manually.
-3. Add UART replay/diagnostic tooling and explicit frame sequence/freshness policy.
-4. Select exact CM3 and OV9281 module SKUs, archive datasheet metadata and module schematics, then verify the camera path before writing device-tree overlays.
-5. Implement host-simulated APP client logic and timing before RF; then bring up nRF52840 timer/PPI/AES/RADIO behavior with safe laboratory fixtures.
-6. Design the Linux-to-MCU and MCU-to-Quest-host clock bridges before using VIO timestamps in controller reports.
-7. Treat actual Touch Pro pairing, report schema, and compatibility as a separate research milestone; the Patchvara APP/timing articles are Quest 2 v1.9.2 tests.
-8. Continue updating this handoff with commit IDs and real verification results.
+1. Add a Linux encoder and shared binary test vectors for the 54-byte pose frame; build UART replay/diagnostic tooling.
+2. Add an explicit freshness limit to the MCU-to-host clock translation API and a Linux-to-MCU clock bridge with measured UART/capture latency.
+3. Add APP receive-report parsing separately from the beacon/attachment state machine; do not guess report tags or field offsets beyond captured/source-backed evidence.
+4. Implement a host-side beacon/reply replay harness with randomized clock drift, 48-bit host-wrap, 32-bit timer-wrap, channel-mask and missed-slot fault injection.
+5. Select an exact nRF52840 module/board and bring up RADIO/TIMER/PPI/AES on hardware. Measure the ADDRESS-to-preamble correction, TXEN-to-air delay, CCM sealing latency and TXIDLE-to-RX workaround.
+6. Select exact CM3 and OV9281 module SKUs, archive module schematics and verify the camera path before writing device-tree overlays.
+7. Keep Quest 2 firmware v1.9.2 as a reference profile; treat Touch Plus and Touch Pro / Starlet pairing/report schema as separate, unverified compatibility milestones.
 
 ## Explicit non-claims
 

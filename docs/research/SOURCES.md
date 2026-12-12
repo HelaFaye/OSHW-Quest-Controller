@@ -22,6 +22,8 @@ Research retrieval date: **2026-12-11**. The URLs below are the source records u
 
 See [PULSAR_IMPLEMENTATION_NOTES.md](PULSAR_IMPLEMENTATION_NOTES.md) and [ARCHIVED_SOURCE_EXTRACTS_PATCHVARA.md](archives/ARCHIVED_SOURCE_EXTRACTS_PATCHVARA.md) for the structured source extracts, limitations, attribution and reuse notes.
 
+| S-15 | [RFC 3610: Counter with CBC-MAC (CCM)](https://www.rfc-editor.org/rfc/rfc3610) | September 2003 | Standard CCM test vectors; Packet Vector #1 is used to validate the generic crypto library implementation, not as a Quest protocol-specific vector. |
+
 ## Provenance and archival policy
 
 - This committed table is the immutable source index for the initial review. When a source changes, add a new dated row or a revision note; do not silently rewrite an earlier conclusion.

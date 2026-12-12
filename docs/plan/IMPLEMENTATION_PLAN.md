@@ -21,7 +21,7 @@
 - [x] Inspect public controller protocol research and official vendor documentation.
 - [x] Correct the internal pose frame size and CRC range.
 - [x] Add a no-allocation host-testable Rust decoder and CI.
-- [ ] Observe and record first GitHub Actions run for this branch.
+- [x] Observe and record GitHub Actions runs for the initial pose-transport implementation.
 
 ### M1 — transport integration
 - [ ] Add a Linux encoder that emits the same 54-byte format.
@@ -35,8 +35,9 @@
 ### M2 — nRF52840 control and radio bench
 - [ ] Select an exact RF module/board and capture module datasheet + layout guide.
 - [ ] Implement SAADC/button/haptic/power state independently of Meta radio code.
-- [ ] Build host-simulated APP client state machines first: beacons, mask/hop mapping, seek/endpoint attachment, missed slots, re-attach and clock wrap.
-- [ ] Add known-answer CCM vectors and test both nRF CCM and AES-ECB/software-CCM implementations against the source-reported nonce/AAD/MIC parameters.
+- [x] Build host-simulated APP client state machines: beacon parsing, mask/hop mapping, seek/endpoint attachment, missed slots, invalid hop rejection, duplicate-accept protection and timer/host-clock wrap.
+- [x] Add RFC 3610 CCM known-answer coverage and APP nonce/AAD plus four-byte-MIC round-trip/tamper tests. An APP-specific ciphertext/MIC vector is not published in the cited research and remains unavailable.
+- [ ] Cross-check nRF CCM and AES-ECB/software-CCM implementations against the host reference with hardware known-answer tests.
 - [ ] Implement hardware-timed seek/endpoint TX with fast ramp-up, TIMER compare/PPI, minimum-lead telemetry and late-TX rejection.
 - [ ] Explicitly handle RADIO TXIDLE -> DISABLED -> RX and add a regression test for post-TX beacon reception.
 - [ ] Measure RADIO ADDRESS-to-preamble timestamp correction, TX on-air offset, AES duration and beacon miss rate on hardware.

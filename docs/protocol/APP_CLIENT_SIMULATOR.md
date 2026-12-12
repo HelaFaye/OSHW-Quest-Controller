@@ -27,7 +27,7 @@ This omits 2426 MHz, the SPL pairing channel. Channel-mask bits 0–2 are reserv
 
 The raw hop seed is (link_address[0] % 11) + 5. For delta slots, the raw index is (raw + seed*delta) % 37. Mapping to the enabled list G is applied afterward: use raw if enabled, otherwise G[raw % |G|]. The simulator reproduces the published six-slot conformance vector for address first byte 0x3d (seed 11) with channels 10–19 masked out.
 
-A new mask announced by a beacon applies to the next slot; that beacon itself was received using the previous mask. The client retains the previous mask if a new mask has reserved bits set or fewer than eight enabled channels.
+A new mask announced by a beacon applies to the next slot; that beacon itself was received using the previous mask. When tracking, the client compares the radio driver's actual receive channel against the channel predicted by the previous mask and rejects a mismatch without advancing state. The client retains the previous mask if a new mask has reserved bits set or fewer than eight enabled channels.
 
 ## Seek and time synchronization
 
@@ -52,7 +52,7 @@ An unattached client responds in the seek slot:
 - 14-byte plaintext before CCM: 00 01, device ID (8 bytes), controller type (4 bytes).
 - the documented hand identifier is byte 2 of the controller-type field (packet byte 12): 1 left, 2 right.
 
-Accept payload is 01 00 02 + device ID (8) + endpoint (1). Only a matching ID and endpoint 1–4 attach the client. The client then answers in prefix endpoint+1 at offsets 575/875/1175/1475 us.
+Accept payload is 01 00 02 + device ID (8) + endpoint (1). Only a matching ID and endpoint 1–4 attach the client. The client then answers in prefix endpoint+1 at offsets 575/875/1175/1475 us. A repeated accept is ignored once attached so an already-joined client cannot be silently reassigned by a duplicate payload.
 
 The implementation only selects the answer prefix/slot and forms the attach request. It does not implement the encrypted notification-report payload.
 
@@ -75,7 +75,7 @@ Protocol parameters:
 - four-byte MIC;
 - nonce length 13 implies CCM L=2 (two-byte message-length field).
 
-The implementation uses RustCrypto CCM for host and no_std testing. It checks the generic CCM primitive with RFC 3610 Packet Vector #1 (8-byte tag), then checks APP's 4-byte tag configuration by round trip and tamper rejection. Patchvara's article does not publish an APP-specific known-answer ciphertext/MIC vector, so no protocol-specific known-answer claim is made. The eventual nRF hardware-ECB/software-CCM and nRF CCM peripheral paths must be cross-checked against this implementation before hardware use.
+The implementation uses RustCrypto CCM for host and no_std testing. It checks the generic CCM primitive with RFC 3610 Packet Vector #1 (8-byte tag), then checks APP's 4-byte tag configuration by round trip and tamper rejection. For the beacon S0 value 0x04, the associated-data byte is 0x00 after applying the S0 & 0xE3 mask. Patchvara's article does not publish an APP-specific known-answer ciphertext/MIC vector, so no protocol-specific known-answer claim is made. The eventual nRF hardware-ECB/software-CCM and nRF CCM peripheral paths must be cross-checked against this implementation before hardware use.
 
 ## Explicit non-claims
 
