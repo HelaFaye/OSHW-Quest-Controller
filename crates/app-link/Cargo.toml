@@ -1,0 +1,10 @@
+[package]
+name = "quest-app-link"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Host-simulated APP/Pulsar client protocol primitives for Quest controller research"
+
+[dependencies]
+aes = { version = "0.8.4", default-features = false }
+ccm = { version = "0.5.0", default-features = false }

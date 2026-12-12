@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "work/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run unit tests
+        run: cargo test --workspace --all-targets
+      - name: Check embedded target
+        run: cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
+      - name: Check APP link embedded target
+        run: cargo check -p quest-app-link --target thumbv7em-none-eabihf
