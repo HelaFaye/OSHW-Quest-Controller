@@ -49,7 +49,8 @@
 - [x] Keep Quest 2 firmware v1.9.2 as an explicitly separate `quest-app-link` reference profile.
 - [x] Archive TouchFrame's Quest 3 Touch Plus static-RE source snapshot at pinned upstream commit `74ae0a699965295a876d39ba84f56b760396f476`.
 - [x] Audit TouchFrame's Touch Plus connection-request and notification/input fields into a byte-level evidence ledger; preserve source-marked UNKNOWN fields.
-- [ ] Finish byte-level audit for pairing, beacon length/downlink layout, negotiation nonce and steady-state counter semantics.
+- [x] Consolidate the TouchFrame static-RE audit for beacon fields, TL framing, accept, pairing commands and both CCM nonce regimes in [the connected-link audit](../research/QUEST3_TOUCHPLUS_LINK_AUDIT.md); the beacon LENGTH accounting and first steady counter period remain explicitly unresolved.
+- [ ] Capture a live connected session to settle beacon LENGTH and validate the first steady-state CCM counter boundary against the uplink MIC.
 - [x] Implement a separately typed, partial Quest 3 Touch Plus static-RE parser for the 25-byte request, connected uplink envelope, notification chunks and documented input records. Unknown fields remain opaque; tests use synthetic fixtures derived from the pinned RE, not captured RF.
 - [ ] Implement Touch Plus beacon parsing, negotiation/steady-state crypto and downlink TL host only after field/layout ambiguities are resolved and independent known-answer captures are available.
 - [x] Implement allocation-free Touch Plus notification reassembly across controller notifications, with per-slot state, fragment-ID/sequence checks, 63-byte aggregate bound and fail-closed recovery.

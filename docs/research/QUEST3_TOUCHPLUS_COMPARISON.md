@@ -2,7 +2,8 @@
 
 **Review date:** 2026-12-11  
 **TouchFrame snapshot:** [MrCheese5/TouchFrame at `74ae0a699965295a876d39ba84f56b760396f476`](https://github.com/MrCheese5/TouchFrame/commit/74ae0a699965295a876d39ba84f56b760396f476)  
-**Full selected source snapshot:** [`archives/touchframe-74ae0a6/`](archives/touchframe-74ae0a6/)
+**Full selected source snapshot:** [`archives/touchframe-74ae0a6/`](archives/touchframe-74ae0a6/)  
+**Connected-link field audit:** [QUEST3_TOUCHPLUS_LINK_AUDIT.md](QUEST3_TOUCHPLUS_LINK_AUDIT.md)
 
 ## Summary
 
@@ -61,7 +62,7 @@ These are upstream static reverse-engineering findings, not manufacturer specifi
 1. Retain `quest-app-link` as a **Quest 2 v1.9.2 research profile**.
 2. Add a separately named Quest 3 Touch Plus profile after a source audit; do not make the current parser accept both wire formats through heuristic length checks.
 3. Keep Touch Pro / Starlet as a third independent target profile. TouchFrame does not close its pairing, report, tracking transport or Horizon OS acceptance questions.
-4. The `quest-touchplus-re` crate now parses the 25-byte request, controller uplink header, chunk stream and source-described input records. Its unit fixtures are synthetic examples from static RE, not on-air captures. Prioritize the remaining beacon/pairing/CCM/downlink audit and live-capture validation of chunk reassembly.
+4. The `quest-touchplus-re` crate now parses the 25-byte request, controller uplink header, chunk stream and source-described input records. Its unit fixtures are synthetic examples from static RE, not on-air captures. The source-backed beacon/TL/accept/DM-pairing/CCM audit is consolidated in [the connected-link audit](QUEST3_TOUCHPLUS_LINK_AUDIT.md); only the beacon LENGTH accounting and live first-counter/MIC validation remain unresolved before implementing the radio host.
 5. Keep the per-controller OV9281/Basalt VIO architecture as a separate hypothesis. TouchFrame's Steam Frame LED tracking is useful as a comparison, not a replacement for onboard self-tracking.
 6. Maintain a test matrix by controller family, firmware version, headset/Horizon OS build, transport profile and evidence level.
 

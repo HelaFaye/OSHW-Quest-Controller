@@ -65,8 +65,8 @@ These are hosted source/host tests and cross-target compile checks, not physical
 
 1. Verify CI for the Python reference vector and source/docs archive commit.
 2. Review PR #2; it contains the encoder/sequence implementation, source snapshot and profile separation.
-3. Audit TouchFrame's Touch Plus connected-link, pairing, beacon, nonce and input-notification fields into a source-backed evidence ledger. Keep UNKNOWN fields explicit.
-4. Audit the remaining Touch Plus beacon, pairing, negotiation nonce and steady-state counter fields; do not implement ambiguous layouts without independent fixtures. Keep Touch Pro / Starlet as a third independent profile.
+3. Use [the Touch Plus connected-link audit](research/QUEST3_TOUCHPLUS_LINK_AUDIT.md) as the byte-level implementation baseline; preserve the beacon LENGTH and first steady-counter boundary as unresolved.
+4. Acquire repeatable over-air captures from an owned controller to settle beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
 5. Add a Linux serial sender/diagnostic utility and a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge. The shared encoder is not a serial application.
 6. Bring up nRF52840 RADIO/TIMER/PPI/AES on hardware only after profile parsers and golden fixtures are stable.
 7. Continue the physical gates: CM3 V4L2/IMU capture, Basalt characterization, RF timing, pairing, Touch Pro compatibility and PCB validation.
