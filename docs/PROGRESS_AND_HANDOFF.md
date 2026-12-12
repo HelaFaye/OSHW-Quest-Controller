@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Branch:** `work/pose-wire-encoder-sequence`  
 **Base:** `main` at `667a27b48d3bc2e52904525bffffc1b72258da9e` (merge of PR #1)  
-**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, connected-link evidence audit, and cross-implementation conformance against the pinned TouchFrame C fake-controller core.
+**Current work:** Linux-to-MCU pose UART transport utility, Touch Plus static-RE parsing/reassembly, connected-link evidence audit, cross-implementation conformance against the pinned TouchFrame C fake-controller core, and a QEMU Cortex-M4 executable smoke test for portable no_std logic.
 
 ## Repository baseline
 
@@ -63,6 +63,8 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 - Added `tools/touchframe_controller_fixture.c`, which drives the archived `ctrl_core` in real-format mode to produce a 25-byte request and a slot-1 notification uplink. The generator uses TouchFrame's own CCM output and verifies/decrypts it before emitting the fixture.
 - Added `crates/touchplus-re/examples/check_touchframe_fixture.rs` to parse the C-generated packets with the separate Rust parser and assert the connection-request fields and seven documented notification IDs / payload values.
 - Added `tools/run_touchframe_reference_tests.sh` and CI coverage for the archived two-node simulator at `+15/-15`, `0/0`, and `+100/-100 ppm`, followed by C-to-Rust request/uplink cross-conformance. See `research/TOUCHFRAME_CROSS_CONFORMANCE.md`.
+- Added a bare-metal `quest-mcu-emulator-smoke` image under `tools/mps2-emulator/`. It executes selected pose-wire encode/decode/stream/sequence paths, APP channel-map/timer/software-CCM paths, and Touch Plus request/uplink/chunk/input parsing paths on QEMU's MPS2-AN386 Cortex-M4 model. Details and limits are in [MCU_EMULATOR_SMOKE.md](protocol/MCU_EMULATOR_SMOKE.md).
+- Added an independent `cortex-m-emulator` Actions job that installs `qemu-system-arm` and runs `tools/run_mps2_emulator_smoke.sh`; the first CI result is pending at this commit.
 - Added the Quest 3 Touch Plus vs Touch Pro / Quest 2 comparison and recorded the different connection packet lengths and architecture boundaries.
 - Added a separate `quest-touchplus-re` no_std crate. It parses the documented 25-byte Touch Plus connection request, controller uplink envelope, notification chunk headers/fragment metadata, and documented battery, IMU-raw, thumbstick, trigger/grip, button/state, touch/proximity, pressure and index-curl records. Unknown bytes/IDs remain opaque.
 - Added `NotificationReassembler`: one fixed-buffer instance per controller slot; same-ID, sequential 3-bit fragment checks; 63-byte aggregate limit; unfragmented support; fail-closed clearing on broken, interrupted, oversized or exhausted chains. Completed records are borrowed from the reassembler buffer and must be consumed before its next mutation.
@@ -85,7 +87,7 @@ GitHub Actions push run [`49002385093`](https://github.com/HelaFaye/OSHW-Quest-C
 The Touch Plus parser now has two layers of host evidence: synthetic chunk fixtures and a cross-implementation check against real-format bytes emitted by the pinned TouchFrame C fake-controller core. The notification values are generated and deterministic; the source-to-source check is not a live capture or independent proof of the protocol's on-air fields. The archived two-node simulator remains a software radio/crypto model. The Linux sender's termios behavior and CLI byte transfer are exercised through pseudo-terminals only; the tests do not exercise a physical UART adapter. These are hosted source/host tests and cross-target compile checks, not physical UART, RF, VIO or headset compatibility qualification. Beacon LENGTH and the first steady-state CCM counter boundary remain unverified pending repeatable over-air captures.
 ## Next reproducible steps
 
-1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, selected TouchFrame source archive, bounded notification reassembly, connected-link audit, C simulator CI and C-to-Rust parser conformance. It remains an open draft.
+1. Review PR #2; it contains the pose encoder/sequence implementation, Linux sender, selected TouchFrame source archive, bounded notification reassembly, connected-link audit, C simulator CI, C-to-Rust parser conformance and the new QEMU Cortex-M4 smoke job. It remains an open draft.
 2. Use `tools/pose_uart_send.py --dry-run --input pose-frames.bin` to validate concatenated pre-encoded frames; then test on a correctly wired UART pair with documented baud and flow-control settings. Capture logic-analyzer data and record dropped-frame/error results.
 3. Define a measured Linux `CLOCK_MONOTONIC` to MCU TIMER bridge and receive-sample age policy. Never subtract timestamps from different clock domains without an offset/rate model.
 4. Acquire repeatable over-air captures from an owned controller to settle Touch Plus beacon LENGTH and validate the first steady-state CCM counter via the MIC. Keep Touch Pro / Starlet as a third independent profile.
@@ -95,4 +97,4 @@ The Touch Plus parser now has two layers of host evidence: synthetic chunk fixtu
 
 ## Explicit non-claims
 
-No working controller, firmware image, physical nRF host, V4L2 capture, Basalt runtime, Wi-Fi Direct session, Touch Plus hardware pairing, Touch Pro emulation, KiCad board or Quest 3 compatibility has been produced or demonstrated by this project branch.
+The QEMU test image is a portable-logic smoke harness, not the project's nRF52840 firmware. No working controller firmware image, physical nRF host, nRF RADIO/TIMER/PPI/CCM peripheral test, V4L2 capture, Basalt runtime, Wi-Fi Direct session, Touch Plus hardware pairing, Touch Pro emulation, KiCad board or Quest 3 compatibility has been produced or demonstrated by this project branch.
