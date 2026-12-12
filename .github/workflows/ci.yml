@@ -26,3 +26,5 @@ jobs:
         run: cargo test --workspace --all-targets
       - name: Check embedded target
         run: cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
+      - name: Check APP link embedded target
+        run: cargo check -p quest-app-link --target thumbv7em-none-eabihf
