@@ -11,7 +11,9 @@ ${UART}                      sysbus.uart0
 ${BOOT_LINE}                 Renode nRF52840 peripheral smoke booted
 ${ECB_LINE}                  PASS: ECB AES-128 known-answer test
 ${PPI_LINE}                  PASS: TIMER0 COMPARE0 -> PPI CH0 -> RADIO READY
-${RADIO_LINE}                PASS: RADIO DISABLE event
+${GPIOTE_LINE}                PASS: PPI CH1 -> GPIOTE OUT0 -> GPIO0.13 toggle
+${RADIO_TX_LINE}              PASS: RADIO READY_START -> ADDRESS/PAYLOAD/END -> END_DISABLE
+${RADIO_LINE}                 PASS: RADIO direct TASKS_DISABLE event
 ${DONE_LINE}                 PASS: all nRF52840 peripheral smoke checks
 
 *** Keywords ***
