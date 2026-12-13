@@ -72,8 +72,7 @@ static mut ECB_BUFFER: EcbBuffer = EcbBuffer([0; 48]);
 #[repr(C, align(4))]
 struct RadioPacket([u8; 8]);
 
-static mut RADIO_PACKET: RadioPacket =
-    RadioPacket([4, 0xD3, 0x91, 0x5A, 0xC7, 0, 0, 0]);
+static mut RADIO_PACKET: RadioPacket = RadioPacket([4, 0xD3, 0x91, 0x5A, 0xC7, 0, 0, 0]);
 
 #[entry]
 fn main() -> ! {
