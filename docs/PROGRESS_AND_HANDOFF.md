@@ -75,28 +75,26 @@ A curated archive of 117 unmodified files from MIT/Apache-licensed sources is in
 
 ## Verification
 
-Latest verified implementation/emulator commit: `ec0b7aa4786e495b82fd00629f7489185158d560`.
+Latest verified implementation/emulator commit: `824d901167e865934fb32bdc825cce0f7047a803`.
 
 Both full GitHub Actions workflows on this commit passed:
-- [Push CI run #119](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013380627)
-- [PR CI run #120](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013387299)
+- [Push CI run #127](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49065192715)
+- [PR CI run #128](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49065196531)
 
 Each workflow passed all three jobs: `rust`, `cortex-m-emulator`, and `nrf52840-renode`.
 
-The `rust` job passed:
-- `cargo fmt --all -- --check`
-- `cargo clippy --workspace --all-targets -- -D warnings`
-- Independent Python pose-wire golden-vector check
-- `cargo test --workspace --all-targets`: 59 Rust tests (25 APP + 16 pose-wire + 18 Touch Plus RE)
-- 15 Python Linux sender tests using pseudo-terminals
-- Pinned TouchFrame simulator at three clock-drift pairs and C-to-Rust Touch Plus packet conformance
-- `cargo check` for all three crates on `thumbv7em-none-eabihf`
+The `rust` job passed formatting, Clippy, the independent Python pose-wire golden-vector check, 59 Rust tests (25 APP + 16 pose-wire + 18 Touch Plus RE), 15 Python sender tests, TouchFrame simulator/C-to-Rust parser cross-conformance at three clock-drift pairs, and all three `thumbv7em-none-eabihf` compile checks.
 
 The `cortex-m-emulator` job booted the QEMU MPS2-AN386 Cortex-M4 image and executed pose-wire encoding/decoding/stream/sequence logic, APP channel mapping/timer rollover/software CCM including MIC tamper rejection, and Touch Plus request/uplink/chunk/input parsing.
 
-The `nrf52840-renode` job built the nRF52840-targeted test image with its board memory map, built Renode `v1.17.1`, and passed its Robot Framework test against the pinned nRF52840 partial-SoC model. The test waits for UARTE output confirming ECB AES-128 KAT, TIMER0 COMPARE0 → PPI CH0 → RADIO READY, RADIO DISABLED, and overall completion.
+The `nrf52840-renode` job built the test image using the nRF52840 linker/memory map, then passed the Robot Framework peripheral-chain test on the pinned Renode `v1.17.1` partial-SoC model. The UART marker assertions cover:
+- ECB AES-128 known-answer output and UARTE0 EasyDMA output.
+- TIMER0 COMPARE0 fanned out through PPI CH0 to RADIO TASKS_TXEN and CH1 to GPIOTE TASKS_OUT0.
+- GPIOTE channel 0 configured as P0.13 toggle task; firmware verifies GPIO0 OUT[13] changed.
+- RADIO READY_START shortcut followed by modeled ADDRESS, PAYLOAD and END events, then END_DISABLE and EVENTS_DISABLED.
+- A separate TXEN-to-direct-TASKS_DISABLE sequence from TX-idle state.
 
-These checks are deliberately emulator-only. QEMU is a generic Cortex-M4 CPU model. Renode's nRF52840 platform is partial: it has modeled UARTE, TIMER, PPI, RADIO and ECB blocks, but not CCM/AES-CCM or SAADC. The RADIO model is synthetic and simplified; the test does not transmit or receive an RF packet. Neither run validates silicon, RF timing, physical UART, real CCM hardware, beacon accounting, first steady-state on-air CCM counter, headset pairing, VIO, or headset compatibility. The TouchFrame simulator and fixtures are also software models. Keep all physical bring-up and over-air validation gates deferred for now.
+These checks remain emulator-only. QEMU is a generic Cortex-M4 CPU model. Renode's nRF52840 platform is partial: it models UARTE, TIMER, PPI, GPIOTE/GPIO, RADIO and ECB, but not CCM/AES-CCM or SAADC. The RADIO model skips ramp-up, schedules packet events synthetically, assumes simplified 1 Mbit/s duration, and has no peer attached in this test. The packet buffer/event sequence does not verify transmitted bytes at a peer, an RF waveform, or on-air timing. Neither run validates silicon, physical UART, RF timing, real CCM hardware, beacon accounting, first steady-state on-air CCM counter, headset pairing, VIO, or headset compatibility. The TouchFrame simulator and fixtures are also software models. Keep all physical bring-up and over-air validation gates deferred for now.
 
 ## Next reproducible steps
 

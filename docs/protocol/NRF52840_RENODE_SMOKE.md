@@ -31,7 +31,9 @@ This is a partial SoC model, not a complete nRF52840 implementation. In particul
 
 The Renode test validates modeled register access, UARTE DMA reads, the ECB AES-128 test vector, PPI fan-out, a GPIOTE-to-GPIO output task, and the model's synthetic RADIO packet event lifecycle. Robot Framework waits for the boot marker and PASS markers for ECB, TIMER/PPI/RADIO READY, GPIOTE/GPIO toggle, RADIO packet events plus END_DISABLE, direct RADIO TASKS_DISABLE, and overall completion. This is still a model-only event sequence: Renode's source comments state that radio ramp-up is instantaneous, packet events are scheduled synthetically, and the model assumes a simplified 1 Mbit/s duration. It does not validate a real packet waveform or RF timing.
 
-This is model-level CI evidence only; it does not prove behavior on physical nRF52840 silicon. In particular, the modeled packet buffer/event path is not an on-air transmission. Keep hardware qualification deferred.
+This is model-level CI evidence only; it does not prove behavior on physical nRF52840 silicon. In particular, the modeled packet buffer/event path is not an on-air transmission: no radio peer is attached, and the test does not verify an emitted frame or waveform. Keep hardware qualification deferred.
+
+The expanded Renode test passed on both triggers at commit `824d901167e865934fb32bdc825cce0f7047a803`: [push CI #127](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49065192715) and [PR CI #128](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49065196531).
 
 ## Upstream sources
 
