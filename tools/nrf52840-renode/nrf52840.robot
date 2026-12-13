@@ -1,8 +1,8 @@
 *** Settings ***
-Suite Setup                   Setup
-Suite Teardown                Teardown
+Suite Setup                   Renode Suite Setup
+Suite Teardown                Renode Suite Teardown
 Test Setup                    Reset Emulation
-Test Teardown                 Test Teardown
+Test Teardown                 Renode Test Teardown
 Resource                      ${RENODEKEYWORDS}
 
 *** Variables ***
@@ -27,5 +27,7 @@ Should Exercise nRF52840 Peripheral Chain
     Wait For Line On Uart     ${BOOT_LINE}
     Wait For Line On Uart     ${ECB_LINE}
     Wait For Line On Uart     ${PPI_LINE}
+    Wait For Line On Uart     ${GPIOTE_LINE}
+    Wait For Line On Uart     ${RADIO_TX_LINE}
     Wait For Line On Uart     ${RADIO_LINE}
     Wait For Line On Uart     ${DONE_LINE}

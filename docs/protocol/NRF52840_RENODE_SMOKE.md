@@ -10,8 +10,9 @@ The bare-metal Rust image in `src/main.rs` runs on that model and checks:
 
 - UARTE0 EasyDMA output to Renode's virtual UART terminal.
 - An AES-128 ECB known-answer vector through the modeled ECB peripheral and a RAM-resident EasyDMA-style data buffer.
-- TIMER0 COMPARE0 routed through PPI channel 0 to RADIO TASKS_TXEN; the test observes RADIO EVENTS_READY.
-- RADIO TASKS_DISABLE and EVENTS_DISABLED.
+- TIMER0 COMPARE0 fanned out through PPI channels 0 and 1 to RADIO TASKS_TXEN and GPIOTE TASKS_OUT0 respectively; the GPIOTE task toggles GPIO P0.13 and the firmware checks the GPIO output register.
+- RADIO READY_START shortcut starts a deterministic four-byte RAM-backed packet in the Renode model; the firmware waits for EVENTS_ADDRESS, EVENTS_PAYLOAD, EVENTS_END, and the END_DISABLE shortcut's EVENTS_DISABLED transition.
+- A separate direct TASKS_TXEN → TASKS_DISABLE sequence checks the explicit disable task from TX-idle state.
 
 Run locally after installing the Rust target and Renode 1.17.1:
 
@@ -28,9 +29,9 @@ renode-test nrf52840.robot
 
 This is a partial SoC model, not a complete nRF52840 implementation. In particular, the pinned platform does not define a CCM/AES-CCM peripheral or SAADC. The ECB check covers AES-128 ECB only; the separate Cortex-M4 QEMU smoke continues to check the repository's software AES-128-CCM implementation. The model's RADIO state machine and event timing are synthetic and simplified; this test does not transmit or receive an RF packet and cannot validate PHY timing, RF deadlines, beacon scheduling on air, pairing, or protocol compatibility with a Quest headset.
 
-The Renode test validates modeled register access, DMA memory paths, the ECB AES-128 test vector, and the emulated TIMER→PPI→RADIO event chain. Robot Framework passes only after the virtual UART emits the boot marker and all four PASS markers (ECB, TIMER/PPI/RADIO READY, RADIO DISABLED, and overall completion). On 2026-12-12, both [push CI run #119](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013380627) and [PR CI run #120](https://github.com/HelaFaye/OSHW-Quest-Controller/actions/runs/49013387299) passed this test.
+The Renode test validates modeled register access, UARTE DMA reads, the ECB AES-128 test vector, PPI fan-out, a GPIOTE-to-GPIO output task, and the model's synthetic RADIO packet event lifecycle. Robot Framework waits for the boot marker and PASS markers for ECB, TIMER/PPI/RADIO READY, GPIOTE/GPIO toggle, RADIO packet events plus END_DISABLE, direct RADIO TASKS_DISABLE, and overall completion. This is still a model-only event sequence: Renode's source comments state that radio ramp-up is instantaneous, packet events are scheduled synthetically, and the model assumes a simplified 1 Mbit/s duration. It does not validate a real packet waveform or RF timing.
 
-This is model-level CI evidence only; it does not prove behavior on physical nRF52840 silicon. Keep hardware qualification deferred.
+This is model-level CI evidence only; it does not prove behavior on physical nRF52840 silicon. In particular, the modeled packet buffer/event path is not an on-air transmission. Keep hardware qualification deferred.
 
 ## Upstream sources
 
