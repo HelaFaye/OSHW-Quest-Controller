@@ -24,6 +24,8 @@ See [PULSAR_IMPLEMENTATION_NOTES.md](PULSAR_IMPLEMENTATION_NOTES.md) and [ARCHIV
 
 | S-15 | [RFC 3610: Counter with CBC-MAC (CCM)](https://www.rfc-editor.org/rfc/rfc3610) | September 2003 | Standard CCM test vectors; Packet Vector #1 is used to validate the generic crypto library implementation, not as a Quest protocol-specific vector. |
 
+| S-16 | [TouchFrame — Quest 3 Touch Plus radio and Steam Frame controller driver](https://github.com/MrCheese5/TouchFrame) | Upstream commit `74ae0a699965295a876d39ba84f56b760396f476`, retrieved 2026-12-12; MIT | Independent static RE of Quest 3 Touch Plus connected-link/pairing, input peripherals, IMU, haptics and Steam Frame camera-tracking integration. Selected documentation snapshot archived at `archives/touchframe-74ae0a6/`. Not Touch Pro / Starlet evidence; upstream reports radio host needs physical dongle validation and LED/camera Gate B remains open. |
+
 ## Provenance and archival policy
 
 - This committed table is the immutable source index for the initial review. When a source changes, add a new dated row or a revision note; do not silently rewrite an earlier conclusion.

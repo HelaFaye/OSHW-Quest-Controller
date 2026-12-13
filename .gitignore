@@ -1,4 +1,6 @@
 /target/
+**/target/
 /dist/
+tools/nrf52840-renode/artifacts/
 *.swp
 *.tmp

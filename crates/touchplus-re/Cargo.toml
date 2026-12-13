@@ -1,0 +1,8 @@
+[package]
+name = "quest-touchplus-re"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "no_std parsers for the independently documented Quest 3 Touch Plus static-RE profile"
+
+[dependencies]

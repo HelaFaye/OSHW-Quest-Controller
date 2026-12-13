@@ -22,9 +22,54 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Check independent pose wire vector
+        run: python3 tools/pose_wire_reference.py --check crates/pose-wire/test-vectors/pose-v1-golden.hex
       - name: Run unit tests
         run: cargo test --workspace --all-targets
+      - name: Test Linux pose UART sender
+        run: python3 -m unittest discover -s tools -p 'test_pose_uart_send.py'
+      - name: Test pinned TouchFrame simulator and Rust parser cross-conformance
+        run: tools/run_touchframe_reference_tests.sh
       - name: Check embedded target
         run: cargo check -p quest-pose-wire --target thumbv7em-none-eabihf
       - name: Check APP link embedded target
         run: cargo check -p quest-app-link --target thumbv7em-none-eabihf
+      - name: Check Touch Plus RE embedded target
+        run: cargo check -p quest-touchplus-re --target thumbv7em-none-eabihf
+
+  cortex-m-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabi
+      - name: Install QEMU system emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends qemu-system-arm
+      - name: Execute portable firmware logic on emulated Cortex-M4
+        run: tools/run_mps2_emulator_smoke.sh
+
+  nrf52840-renode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+      - name: Check Renode firmware formatting
+        working-directory: tools/nrf52840-renode
+        run: cargo fmt -- --check
+      - name: Build nRF52840 peripheral smoke firmware
+        working-directory: tools/nrf52840-renode
+        run: |
+          cargo build --release --target thumbv7em-none-eabihf
+          mkdir -p artifacts
+          cp target/thumbv7em-none-eabihf/release/nrf52840-renode-smoke artifacts/nrf52840-renode-smoke.elf
+      - name: Run on pinned Renode nRF52840 model
+        uses: antmicro/renode-test-action@dbc7b9d4a8aeb4a714be9b5421849bdf8702789d
+        with:
+          renode-revision: v1.17.1
+          tests-to-run: tools/nrf52840-renode/nrf52840.robot
+          artifacts-path: artifacts/nrf52840-renode

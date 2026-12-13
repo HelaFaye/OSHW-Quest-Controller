@@ -121,6 +121,66 @@ pub fn decode_frame(bytes: &[u8]) -> Result<PoseFrame, DecodeError> {
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EncodeError {
+    ReservedStatusBitsSet,
+    NonFiniteValue,
+    DegenerateQuaternion,
+}
+
+/// Encode a validated pose as the version-1 54-byte UART frame.
+///
+/// The returned bytes can be written directly to the Linux-to-MCU UART.
+/// This is in the shared no_std crate so sender and receiver use one layout
+/// and one CRC implementation.
+pub fn encode_frame(frame: &PoseFrame) -> Result<[u8; FRAME_LEN], EncodeError> {
+    if frame.status & !STATUS_KNOWN_MASK != 0 {
+        return Err(EncodeError::ReservedStatusBitsSet);
+    }
+
+    if frame
+        .position_m
+        .iter()
+        .chain(frame.orientation_xyzw.iter())
+        .chain(frame.velocity_mps.iter())
+        .any(|value| !value.is_finite())
+    {
+        return Err(EncodeError::NonFiniteValue);
+    }
+
+    let quaternion_norm_squared = frame
+        .orientation_xyzw
+        .iter()
+        .map(|value| value * value)
+        .sum::<f32>();
+    if !quaternion_norm_squared.is_finite() || quaternion_norm_squared <= 1.0e-12 {
+        return Err(EncodeError::DegenerateQuaternion);
+    }
+
+    let mut bytes = [0u8; FRAME_LEN];
+    bytes[0..2].copy_from_slice(&SYNC_BYTES);
+    bytes[2] = frame.sequence;
+    bytes[3] = frame.status;
+    bytes[4..12].copy_from_slice(&frame.timestamp_ns.to_le_bytes());
+
+    for (index, value) in frame.position_m.iter().enumerate() {
+        let offset = 12 + index * 4;
+        bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    for (index, value) in frame.orientation_xyzw.iter().enumerate() {
+        let offset = 24 + index * 4;
+        bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    for (index, value) in frame.velocity_mps.iter().enumerate() {
+        let offset = 40 + index * 4;
+        bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    let crc = crc16_ccitt_false(&bytes[..CRC_OFFSET]);
+    bytes[CRC_OFFSET..].copy_from_slice(&crc.to_le_bytes());
+    Ok(bytes)
+}
+
 fn read_f32(bytes: &[u8], offset: usize) -> f32 {
     f32::from_bits(u32::from_le_bytes([
         bytes[offset],
@@ -156,6 +216,102 @@ pub fn extrapolate_position(
         Some(predicted)
     } else {
         None
+    }
+}
+
+/// Classification of an observed 8-bit frame sequence number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SequenceEvent {
+    First { sequence: u8 },
+    InOrder { sequence: u8 },
+    Gap { sequence: u8, missing: u8 },
+    Duplicate { sequence: u8 },
+    OutOfOrder { sequence: u8, behind: u8 },
+}
+
+/// Tracks sequence continuity independently of frame decoding and transport.
+///
+/// Forward modular deltas in 1..=127 are progress. A delta of 128 or more is
+/// old/out-of-order; this half-range rule assumes fewer than 128 frames can be
+/// outstanding.
+pub struct SequenceTracker {
+    last_sequence: Option<u8>,
+    received_frames: u32,
+    missing_frames: u32,
+    duplicates: u32,
+    out_of_order: u32,
+}
+
+impl SequenceTracker {
+    pub const fn new() -> Self {
+        Self {
+            last_sequence: None,
+            received_frames: 0,
+            missing_frames: 0,
+            duplicates: 0,
+            out_of_order: 0,
+        }
+    }
+
+    pub fn observe(&mut self, sequence: u8) -> SequenceEvent {
+        self.received_frames = self.received_frames.saturating_add(1);
+        let Some(last) = self.last_sequence else {
+            self.last_sequence = Some(sequence);
+            return SequenceEvent::First { sequence };
+        };
+
+        let delta = sequence.wrapping_sub(last);
+        match delta {
+            0 => {
+                self.duplicates = self.duplicates.saturating_add(1);
+                SequenceEvent::Duplicate { sequence }
+            }
+            1 => {
+                self.last_sequence = Some(sequence);
+                SequenceEvent::InOrder { sequence }
+            }
+            2..=127 => {
+                let missing = delta - 1;
+                self.missing_frames = self.missing_frames.saturating_add(missing as u32);
+                self.last_sequence = Some(sequence);
+                SequenceEvent::Gap { sequence, missing }
+            }
+            _ => {
+                let behind = last.wrapping_sub(sequence);
+                self.out_of_order = self.out_of_order.saturating_add(1);
+                SequenceEvent::OutOfOrder { sequence, behind }
+            }
+        }
+    }
+
+    pub const fn last_sequence(&self) -> Option<u8> {
+        self.last_sequence
+    }
+
+    pub const fn received_frames(&self) -> u32 {
+        self.received_frames
+    }
+
+    pub const fn missing_frames(&self) -> u32 {
+        self.missing_frames
+    }
+
+    pub const fn duplicates(&self) -> u32 {
+        self.duplicates
+    }
+
+    pub const fn out_of_order(&self) -> u32 {
+        self.out_of_order
+    }
+
+    pub fn reset(&mut self) {
+        *self = Self::new();
+    }
+}
+
+impl Default for SequenceTracker {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -278,6 +434,38 @@ mod tests {
         frame[CRC_OFFSET..].copy_from_slice(&crc.to_le_bytes());
     }
 
+    fn sample_pose() -> PoseFrame {
+        PoseFrame {
+            sequence: 7,
+            status: STATUS_VIO_VALID | STATUS_FSYNC_LOCKED,
+            timestamp_ns: 123_456_789,
+            position_m: [1.25, -2.5, 3.75],
+            orientation_xyzw: [0.0, 0.0, 0.0, 1.0],
+            velocity_mps: [0.25, -0.5, 1.0],
+        }
+    }
+
+    fn golden_frame() -> [u8; FRAME_LEN] {
+        let hex = include_str!("../test-vectors/pose-v1-golden.hex").trim();
+        assert_eq!(hex.len(), FRAME_LEN * 2);
+        let mut bytes = [0u8; FRAME_LEN];
+        for (index, byte) in bytes.iter_mut().enumerate() {
+            let high = hex.as_bytes()[index * 2];
+            let low = hex.as_bytes()[index * 2 + 1];
+            *byte = (hex_nibble(high) << 4) | hex_nibble(low);
+        }
+        bytes
+    }
+
+    fn hex_nibble(value: u8) -> u8 {
+        match value {
+            b'0'..=b'9' => value - b'0',
+            b'a'..=b'f' => value - b'a' + 10,
+            b'A'..=b'F' => value - b'A' + 10,
+            _ => panic!("invalid hex digit in committed golden frame"),
+        }
+    }
+
     fn sample_frame() -> [u8; FRAME_LEN] {
         let mut frame = [0u8; FRAME_LEN];
         frame[0..2].copy_from_slice(&SYNC_BYTES);
@@ -296,6 +484,78 @@ mod tests {
         put_f32(&mut frame, 48, 1.0);
         refresh_crc(&mut frame);
         frame
+    }
+
+    #[test]
+    fn encoder_matches_committed_cross_language_golden_vector() {
+        let encoded = encode_frame(&sample_pose()).unwrap();
+        assert_eq!(encoded, golden_frame());
+        assert_eq!(decode_frame(&encoded).unwrap(), sample_pose());
+    }
+
+    #[test]
+    fn encoder_rejects_reserved_status_non_finite_and_degenerate_quaternion() {
+        let mut pose = sample_pose();
+        pose.status |= 0x80;
+        assert_eq!(encode_frame(&pose), Err(EncodeError::ReservedStatusBitsSet));
+
+        let mut pose = sample_pose();
+        pose.position_m[1] = f32::NAN;
+        assert_eq!(encode_frame(&pose), Err(EncodeError::NonFiniteValue));
+
+        let mut pose = sample_pose();
+        pose.orientation_xyzw = [0.0; 4];
+        assert_eq!(encode_frame(&pose), Err(EncodeError::DegenerateQuaternion));
+    }
+
+    #[test]
+    fn sequence_tracker_handles_wrap_gap_duplicates_and_old_frames() {
+        let mut tracker = SequenceTracker::new();
+        assert_eq!(tracker.observe(254), SequenceEvent::First { sequence: 254 });
+        assert_eq!(
+            tracker.observe(255),
+            SequenceEvent::InOrder { sequence: 255 }
+        );
+        assert_eq!(tracker.observe(0), SequenceEvent::InOrder { sequence: 0 });
+        assert_eq!(tracker.observe(0), SequenceEvent::Duplicate { sequence: 0 });
+        assert_eq!(
+            tracker.observe(255),
+            SequenceEvent::OutOfOrder {
+                sequence: 255,
+                behind: 1,
+            }
+        );
+        assert_eq!(
+            tracker.observe(2),
+            SequenceEvent::Gap {
+                sequence: 2,
+                missing: 1,
+            }
+        );
+        assert_eq!(tracker.last_sequence(), Some(2));
+        assert_eq!(tracker.received_frames(), 6);
+        assert_eq!(tracker.missing_frames(), 1);
+        assert_eq!(tracker.duplicates(), 1);
+        assert_eq!(tracker.out_of_order(), 1);
+    }
+
+    #[test]
+    fn stream_decoder_recovers_after_one_dropped_byte() {
+        let mut damaged = sample_frame();
+        damaged.copy_within(21..FRAME_LEN, 20);
+        let next = sample_frame();
+        let mut decoder = StreamDecoder::new();
+        let mut decoded = 0;
+
+        for byte in damaged[..FRAME_LEN - 1].iter().chain(next.iter()) {
+            if decoder.push(*byte).is_some() {
+                decoded += 1;
+            }
+        }
+
+        assert_eq!(decoded, 1);
+        assert_eq!(decoder.rejected_candidates(), 1);
+        assert_eq!(decoder.accepted_frames(), 1);
     }
 
     #[test]
